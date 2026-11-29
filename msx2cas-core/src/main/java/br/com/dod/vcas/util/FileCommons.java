@@ -45,6 +45,8 @@ public class FileCommons {
             fileType = FileType.TSX;
         } else if (FileType.CAS.equals(fileName)) {
             fileType = FileType.CAS;
+        } else if (FileType.WAV.equals(fileName)) {
+            fileType = FileType.WAV;
         } else if (FileType.BAS.equals(fileName)) {
             fileType = FileType.BAS;
         } else if (FileType.BIN.equals(fileName)) {
@@ -63,6 +65,8 @@ public class FileCommons {
             return FileType.TSX;
         } else if (FileType.CAS.matches(data)) {
             return FileType.CAS;
+        } else if (FileType.WAV.matches(data)) {
+            return FileType.WAV;
         } else if (FileType.BAS.matches(data)) {
             return FileType.BAS;
         } else if (FileType.BIN.matches(data)) {

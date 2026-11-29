@@ -10,6 +10,7 @@ import br.com.dod.vcas.converter.impl.BinConverter;
 import br.com.dod.vcas.converter.impl.CasConverter;
 import br.com.dod.vcas.converter.impl.RomConverter;
 import br.com.dod.vcas.converter.impl.TsxConverter;
+import br.com.dod.vcas.converter.impl.WavConverter;
 import br.com.dod.vcas.exception.FlowException;
 import br.com.dod.vcas.model.FileType;
 import br.com.dod.vcas.model.MapperType;
@@ -38,6 +39,7 @@ public class DefaultFileConverterFactory implements FileConverterFactory {
             case BAS -> new BasConverter(filePath, nonTsxSpeed);
             case BIN -> new BinConverter(filePath, nonTsxSpeed, turbo);
             case CAS -> new CasConverter(filePath, nonTsxSpeed);
+            case WAV -> new WavConverter(filePath, rawSpeed);
             case ROM -> new RomConverter(filePath, nonTsxSpeed, resetRom, megaRam, mapperType, turbo);
             default -> new AsciiConverter(filePath, nonTsxSpeed);
         };
@@ -60,6 +62,7 @@ public class DefaultFileConverterFactory implements FileConverterFactory {
             case BAS -> new BasConverter(fileName, data, nonTsxSpeed);
             case BIN -> new BinConverter(fileName, data, nonTsxSpeed, turbo);
             case CAS -> new CasConverter(fileName, data, nonTsxSpeed);
+            case WAV -> new WavConverter(fileName, data, rawSpeed);
             case ROM -> new RomConverter(fileName, data, nonTsxSpeed, resetRom, megaRam, mapperType, turbo);
             default -> new AsciiConverter(fileName, data, nonTsxSpeed);
         };

@@ -28,7 +28,7 @@ mvn clean package
 
 ### Running the CLI
 After building, you can find the artifacts in `msx2cas-cmd/target/`:
-- **JAR with dependencies**: `java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar [options] <input-file>`
+- **JAR with dependencies**: `java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar [options] <input-file>`
 - **Linux Binary**: `./msx2cas-cmd/target/msx2cas`
 - **Windows EXE**: `msx2cas-cmd/target/msx2cas.exe`
 
@@ -43,6 +43,19 @@ After building, you can find the artifacts in `msx2cas-cmd/target/`:
 - `-r`, `--reset`: Reset MSX after loading a ROM.
 - `-m`, `--megarom [<auto|konami4|konami5|ascii8|ascii16>]`: Load MegaROM (> 49 KB) into MegaRAM cartridge (port `0x8E`), defaulting to `auto` or forcing the specified mapper type.
 - `-i`, `--invert-waveform`: Inverted waveform (default is normal).
+
+### Live Recording (`msx2cas record [options]`) & `.wav` Input
+- `.wav` PCM files (8-bit unsigned / 16-bit signed LE, mono or stereo) are accepted as standard input files with `-t`/`--tsx` or `-c`/`--cas`.
+- `--list-devices`: List available audio input devices and exit.
+- `--device <index|name>`: Select audio input device by 0-based index or name substring.
+- `-t`, `--tsx [<output-file>]`: Write TSX output (default: `recording.tsx`; falls back to `#15` Direct Recording on non-KCS or noisy blocks).
+- `-c`, `--cas [<output-file>]`: Write CAS output (default: `recording.cas`; best-effort KCS recovery with warnings).
+- `--save-wav [<output-file>]`: Also save raw captured 16-bit mono WAV audio.
+- `--silence-timeout <seconds>`: Auto-stop after N seconds of silence following the first detected signal (default: `10` seconds).
+- `--silence-timeout-disabled`: Disable automatic silence timeout (stop manually with `ESC` or `ENTER`).
+- `-b`, `--bps <1200|2400|3000>`: Optional KCS speed hint (auto-detected when omitted).
+- `-s`, `--sr <11025|22050|33075|44100|48000>`: Capture sample rate in Hz (default: `44100`).
+- `-i`, `--invert-waveform`: Invert captured waveform polarity.
 
 ### Playback Controls (when streaming)
 - `SPACE`: Start/Pause/Resume playback (also resumes after auto-pausing on a TSX `#20` Stop-the-Tape marker).

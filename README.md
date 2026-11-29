@@ -32,7 +32,7 @@ mvn clean package
 ## CLI usage
 
 ```bash
-java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar [options] <input-file> [<input-file>...]
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar [options] <input-file> [<input-file>...]
 ```
 
 - `-p`, `--profile <compatible|default|fastest>`: Conversion preset (`compatible`: `1200 bps`, `44100 Hz`; `default`: `2400 bps`, `44100 Hz`; `fastest`: `2400 bps` Stage-1 + `48000 Hz` + Stage-2 `-f` turbo for ROM/BIN). Preserves native `.tsx` timing when omitted; explicit advanced flags (`-b`, `-s`, `-f`) override profile defaults

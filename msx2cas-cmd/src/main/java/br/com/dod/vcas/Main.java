@@ -41,6 +41,20 @@ public class Main extends JFrame implements NativeKeyListener {
         try {
             Params params = new Params(args);
 
+            if (params.getRecordConfig() != null) {
+                RecordConfig rec = params.getRecordConfig();
+                try {
+                    if (rec.listDevices()) {
+                        AudioRecorder.printInputDevices();
+                    } else {
+                        AudioRecorder.record(rec);
+                    }
+                } catch (FlowException | IOException e) {
+                    System.out.println("Error: " + e.getMessage());
+                }
+                return;
+            }
+
             for (ConvertFile file : params.getFiles()) {
                 try {
                     VirtualCas vcas = new VirtualCas(file.tapeSpeed(), file.sampleRate())

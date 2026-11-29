@@ -70,7 +70,7 @@ Command-line interface for the core library:
 After building, run the shaded CLI JAR from `msx2cas-cmd/target/`:
 
 ```bash
-java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar [options] <input-file> [<input-file>...]
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar [options] <input-file> [<input-file>...]
 ```
 
 *(The JAR manifest includes `Enable-Native-Access: ALL-UNNAMED` so Java 24+ runs without `JNativeHook` native-access warnings.)*
@@ -96,37 +96,37 @@ Pre-compiled binaries (`msx2cas` for Linux, `msx2cas.exe` for Windows) are built
 
 Convert a BASIC file to audio and play it at 2400 bps (default):
 ```bash
-java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar GAME.BAS
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar GAME.BAS
 ```
 
 Convert a ROM file to a WAV file using the `fastest` profile (`2400 bps` Stage-1, `48000 Hz`, Stage-2 turbo):
 ```bash
-java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar -r -p fastest -w GAME.ROM
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar -r -p fastest -w GAME.ROM
 ```
 
 Convert a ROM file to a WAV file with reset enabled in turbo mode (use `--sr 33075` for fastest Stage-2 playback speed):
 ```bash
-java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar -r --turbo -s 33075 -w GAME.ROM
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar -r --turbo -s 33075 -w GAME.ROM
 ```
 
 Convert a ROM file to a TSX image in turbo mode:
 ```bash
-java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar --reset --fast-load --tsx GAME.ROM
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar --reset --fast-load --tsx GAME.ROM
 ```
 
 Convert a TSX image to a 48000 Hz WAV file preserving native TSX timings:
 ```bash
-java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar --sr 48000 --wav GAME.TSX
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar --sr 48000 --wav GAME.TSX
 ```
 
 Convert a MegaROM to WAV for MegaRAM with auto-detected mapper at 2400 bps:
 ```bash
-java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar -m -w aleste.wav -b 2400 aleste.rom
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar -m -w aleste.wav -b 2400 aleste.rom
 ```
 
 Convert a MegaROM forcing `ascii16` mapper:
 ```bash
-java -jar msx2cas-cmd/target/msx2cas-cmd-8.0.0-jar-with-dependencies.jar --megarom ascii16 -w -b 2400 aleste.rom
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar --megarom ascii16 -w -b 2400 aleste.rom
 ```
 
 ## Playback Controls
