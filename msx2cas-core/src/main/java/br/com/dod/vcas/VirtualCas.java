@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
 
+import br.com.dod.vcas.audio.DemodulationResult;
+import br.com.dod.vcas.audio.DemodulatorListener;
+import br.com.dod.vcas.audio.DemodulatorOptions;
+import br.com.dod.vcas.audio.TapeDemodulator;
 import br.com.dod.vcas.cas.CasEncoder;
 import br.com.dod.vcas.cas.CasFile;
 import br.com.dod.vcas.cas.CasOutput;
@@ -11,6 +15,7 @@ import br.com.dod.vcas.converter.ConversionOptions;
 import br.com.dod.vcas.converter.Converter;
 import br.com.dod.vcas.converter.DefaultFileConverterFactory;
 import br.com.dod.vcas.converter.FileConverterFactory;
+import br.com.dod.vcas.converter.impl.WavConverter;
 import br.com.dod.vcas.exception.FlowException;
 import br.com.dod.vcas.model.FileType;
 import br.com.dod.vcas.model.MapperType;
@@ -25,7 +30,7 @@ import br.com.dod.vcas.wav.WavOutput;
 import br.com.dod.vcas.wav.WavWriter;
 
 /**
- * Main orchestrator for the MSX2CAS v8.0.0 core library.
+ * Main orchestrator for the MSX2CAS v9.0.0 core library.
  * Converts MSX files ({@code ROM}, {@code BIN}, {@code BAS}, {@code ASCII}, {@code CAS}, {@code TSX})
  * into a unified {@link TapeImage} and exports to CAS, TSX, WAV, or streaming PCM audio.
  */
@@ -274,6 +279,9 @@ public class VirtualCas {
      * @throws FlowException If conversion fails or the resulting tape contains non-MSX-KCS blocks
      */
     public CasOutput convertToCas(String filePath) throws FlowException {
+        if (converterFactory.detectFileType(filePath) == FileType.WAV) {
+            return convertToCas(demodulateWav(filePath, false, null).tapeImage());
+        }
         return convertToCas(convertToTape(filePath));
     }
 
@@ -286,6 +294,9 @@ public class VirtualCas {
      * @throws FlowException If conversion fails or the resulting tape contains non-MSX-KCS blocks
      */
     public CasOutput convertToCas(String fileName, byte[] data) throws FlowException {
+        if (converterFactory.detectFileType(data) == FileType.WAV) {
+            return convertToCas(demodulateWav(data, fileName, false, null).tapeImage());
+        }
         return convertToCas(convertToTape(fileName, data));
     }
 
@@ -501,6 +512,64 @@ public class VirtualCas {
      */
     public TapePcmInputStream openPcmStream(String fileName, byte[] data) throws FlowException {
         return openPcmStream(convertToTape(fileName, data));
+    }
+
+    /**
+     * Create a streaming {@link TapeDemodulator} configured with this {@link VirtualCas} instance's
+     * speed hint and polarity inversion settings.
+     *
+     * @param sampleRate Input PCM sample rate in Hz
+     * @param allowDirectFallback {@code true} to allow {@code #15} Direct Recording fallback (TSX mode)
+     * @param listener Optional real-time demodulation callback listener
+     * @return Configured {@link TapeDemodulator}
+     */
+    public TapeDemodulator createDemodulator(
+            int sampleRate,
+            boolean allowDirectFallback,
+            DemodulatorListener listener) {
+        DemodulatorOptions options = new DemodulatorOptions(
+                sampleRate,
+                tapeSpeed,
+                inverted,
+                allowDirectFallback,
+                DemodulatorOptions.DEFAULT_SIGNAL_THRESHOLD,
+                DemodulatorOptions.DEFAULT_MIN_SILENCE_MS,
+                DemodulatorOptions.DEFAULT_DIRECT_RECORDING_MAX_SR);
+        return new TapeDemodulator(options, listener);
+    }
+
+    /**
+     * Demodulate a WAV file on disk into a {@link DemodulationResult} with full warnings and block counts.
+     *
+     * @param filePath Path to the {@code .wav} file
+     * @param allowDirectFallback {@code true} for TSX mode ({@code #15} fallback), {@code false} for CAS best-effort
+     * @param listener Optional real-time demodulation callback listener
+     * @return Consolidated {@link DemodulationResult}
+     * @throws FlowException If reading or demodulating fails
+     */
+    public DemodulationResult demodulateWav(
+            String filePath,
+            boolean allowDirectFallback,
+            DemodulatorListener listener) throws FlowException {
+        return new WavConverter(filePath, tapeSpeed, inverted, allowDirectFallback).demodulate(listener);
+    }
+
+    /**
+     * Demodulate in-memory WAV bytes into a {@link DemodulationResult} with full warnings and block counts.
+     *
+     * @param wavData Raw RIFF/WAVE bytes
+     * @param fileName Original file name (used for CAS/TSX display name)
+     * @param allowDirectFallback {@code true} for TSX mode ({@code #15} fallback), {@code false} for CAS best-effort
+     * @param listener Optional real-time demodulation callback listener
+     * @return Consolidated {@link DemodulationResult}
+     * @throws FlowException If parsing or demodulating fails
+     */
+    public DemodulationResult demodulateWav(
+            byte[] wavData,
+            String fileName,
+            boolean allowDirectFallback,
+            DemodulatorListener listener) throws FlowException {
+        return new WavConverter(fileName, wavData, tapeSpeed, inverted, allowDirectFallback).demodulate(listener);
     }
 
     private ConversionOptions buildOptions() {

@@ -12,6 +12,9 @@ import static java.lang.System.getProperty;
         DetectFileTypeTest.class,
         TsxFormatTest.class,
         TapePcmInputStreamTest.class,
+        WavReaderTest.class,
+        TapeDemodulatorTest.class,
+        WavConverterTest.class,
         VirtualCasRegressionTest.class
 })
 public class AllTests {

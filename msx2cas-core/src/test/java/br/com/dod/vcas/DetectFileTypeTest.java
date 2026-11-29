@@ -41,6 +41,16 @@ public class DetectFileTypeTest {
             File asciiTxt = tempFolder.newFile("plain.txt");
             Files.writeString(asciiTxt.toPath(), "10 PRINT \"HI\"\n", StandardCharsets.US_ASCII);
             assertEquals(FileType.ASCII, detectFile(asciiTxt.getAbsolutePath()));
+
+            File wavFile = tempFolder.newFile("audio.wav");
+            byte[] wavHeader = new byte[] { 'R', 'I', 'F', 'F', 36, 0, 0, 0, 'W', 'A', 'V', 'E' };
+            Files.write(wavFile.toPath(), wavHeader);
+            assertEquals(FileType.WAV, detectFile(wavFile.getAbsolutePath()));
+
+            File aviFile = tempFolder.newFile("video.avi");
+            byte[] aviHeader = new byte[] { 'R', 'I', 'F', 'F', 36, 0, 0, 0, 'A', 'V', 'I', ' ' };
+            Files.write(aviFile.toPath(), aviHeader);
+            assertEquals(FileType.ASCII, detectFile(aviFile.getAbsolutePath()));
         } catch (IOException e) {
             e.printStackTrace();
         }

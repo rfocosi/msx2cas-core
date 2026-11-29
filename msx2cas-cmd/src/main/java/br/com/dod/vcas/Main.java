@@ -30,6 +30,8 @@ import br.com.dod.vcas.wav.WavOutput;
 
 public class Main extends JFrame implements NativeKeyListener {
 
+    static final int PROGRESS_BAR_WIDTH = 78;
+
     private static volatile SourceDataLine line;
     private static volatile boolean playing;
     private static volatile boolean stopped;
@@ -40,6 +42,27 @@ public class Main extends JFrame implements NativeKeyListener {
 
         try {
             Params params = new Params(args);
+
+            if (params.subcommand() == null) {
+                return;
+            }
+
+            if (params.subcommand() == Subcommand.RECORD) {
+                RecordConfig rec = params.getRecordConfig();
+                if (rec == null) {
+                    return;
+                }
+                try {
+                    if (rec.listDevices()) {
+                        AudioRecorder.printInputDevices();
+                    } else {
+                        AudioRecorder.record(rec);
+                    }
+                } catch (FlowException | IOException e) {
+                    System.out.println("Error: " + e.getMessage());
+                }
+                return;
+            }
 
             for (ConvertFile file : params.getFiles()) {
                 try {
@@ -72,7 +95,7 @@ public class Main extends JFrame implements NativeKeyListener {
         } catch (LineUnavailableException | IllegalArgumentException iae) {
             System.out.println("Audio output not found.");
             System.out.println(iae.getMessage());
-            System.out.println("If error persists, use '-w' to write a WAV file.");
+            System.out.println("If error persists, use 'msx2cas convert -w' to write a WAV file.");
             System.exit(-1);
         } finally {
             try {
@@ -150,8 +173,8 @@ public class Main extends JFrame implements NativeKeyListener {
                 System.out.println("[SPACE] Start/Pause | [ESC] Stop | [HOME] Restart");
             }
 
-            String progressBar = "|--------------------------------------|";
-            System.out.println("1% _________________________________ 100%");
+            String progressBar = "|" + "-".repeat(PROGRESS_BAR_WIDTH - 2) + "|";
+            System.out.println("0% " + "_".repeat(PROGRESS_BAR_WIDTH - 8) + " 100%");
             System.out.println(progressBar);
 
             long frameProp = Math.max(1L, frameLength / progressBar.length());
@@ -171,7 +194,7 @@ public class Main extends JFrame implements NativeKeyListener {
                     frameCheck = frameProp;
                     nextStopIndex = 0;
                     restartRequested = false;
-                    System.out.print("\r                                        \r");
+                    System.out.print("\r" + " ".repeat(PROGRESS_BAR_WIDTH) + "\r");
                     continue;
                 }
 
