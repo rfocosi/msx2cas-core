@@ -2,6 +2,8 @@ export const MESSAGES = {
     pt: {
         appSubtitle: 'Conversor e Gravador K7 Virtual para MSX — 100% no Navegador',
         offlineReady: 'Offline PWA',
+        pwaNeedsHttps: 'PWA requer HTTPS',
+        installApp: 'Instalar App',
         wakeLockActive: 'Tela Ativa',
         toggleTheme: 'Alternar tema claro/escuro',
         langToggleLabel: 'EN',
@@ -71,6 +73,8 @@ export const MESSAGES = {
     en: {
         appSubtitle: 'Virtual MSX Cassette Converter & Player — 100% In-Browser',
         offlineReady: 'Offline PWA',
+        pwaNeedsHttps: 'PWA requires HTTPS',
+        installApp: 'Install App',
         wakeLockActive: 'Screen Awake',
         toggleTheme: 'Toggle light/dark theme',
         langToggleLabel: 'PT',

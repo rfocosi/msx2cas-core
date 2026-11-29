@@ -15,7 +15,10 @@
     <title>MSX2CAS Web — Virtual Cassette Tape Deck</title>
     <meta name="description" content="Convert and play MSX ROM, BIN, BAS, CAS, TSX, and ASCII files directly in the browser via Web Audio API.">
     <meta name="theme-color" content="#0f172a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" sizes="192x192" href="./icons/icon-192.png">
     <link rel="manifest" href="./manifest.webmanifest">
     <link rel="stylesheet" href="./css/styles.css">
 </head>
@@ -32,6 +35,7 @@
             <div class="top-actions">
                 <span id="wakeLockBadge" class="status-pill is-hidden" data-i18n="wakeLockActive">Tela Ativa</span>
                 <span id="pwaBadge" class="status-pill" data-i18n="offlineReady">Offline PWA</span>
+                <button id="installPwaBtn" type="button" class="btn-primary btn-mini is-hidden" data-i18n="installApp">Instalar App</button>
                 <button id="langToggle" type="button" class="btn-ghost" aria-label="Switch language">EN</button>
                 <button id="themeToggle" type="button" class="btn-ghost btn-icon" data-i18n-aria="toggleTheme" aria-label="Alternar tema claro/escuro">
                     <span class="theme-icon theme-icon-sun" aria-hidden="true">☀</span>

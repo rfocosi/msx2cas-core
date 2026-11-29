@@ -107,9 +107,13 @@ const el = {
     exportCasBtn: document.getElementById('exportCasBtn'),
     casCompatNote: document.getElementById('casCompatNote'),
     wakeLockBadge: document.getElementById('wakeLockBadge'),
+    pwaBadge: document.getElementById('pwaBadge'),
+    installPwaBtn: document.getElementById('installPwaBtn'),
     langToggle: document.getElementById('langToggle'),
     themeToggle: document.getElementById('themeToggle')
 };
+
+let deferredInstallPrompt = null;
 
 const state = {
     lang: detectInitialLang(),
@@ -152,6 +156,9 @@ function applyTranslations() {
         node.setAttribute('aria-label', t(node.dataset.i18nAria));
     });
     el.langToggle.textContent = t('langToggleLabel');
+    if (!window.isSecureContext) {
+        el.pwaBadge.textContent = t('pwaNeedsHttps');
+    }
     renderSampleRateOptions(Number(el.sampleRateSelect.value) || undefined);
     if (state.inspectInfo) {
         updateCommandCard();
@@ -594,6 +601,31 @@ async function bootstrap() {
     state.supportedRates = supportedRates;
     applyTranslations();
     oscilloscope.drawIdle(false);
+
+    if (!window.isSecureContext) {
+        el.pwaBadge.textContent = t('pwaNeedsHttps');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        el.installPwaBtn.classList.remove('is-hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        el.installPwaBtn.classList.add('is-hidden');
+    });
+
+    el.installPwaBtn.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) {
+            return;
+        }
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        el.installPwaBtn.classList.add('is-hidden');
+    });
 
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
