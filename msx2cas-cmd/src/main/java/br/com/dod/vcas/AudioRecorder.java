@@ -34,6 +34,8 @@ import br.com.dod.vcas.util.FileCommons;
  */
 final class AudioRecorder implements NativeKeyListener {
 
+    static final int VU_BAR_WIDTH = 48;
+
     private static volatile boolean recordingActive;
     private static volatile boolean stopRequested;
 
@@ -295,12 +297,12 @@ final class AudioRecorder implements NativeKeyListener {
         return peak;
     }
 
-    private static String renderVuBar(float peak) {
-        int width = 16;
-        int filled = Math.min(width, Math.max(0, Math.round(peak * width)));
-        StringBuilder sb = new StringBuilder(width + 2);
+    static String renderVuBar(float peak) {
+        int innerWidth = VU_BAR_WIDTH - 2;
+        int filled = Math.min(innerWidth, Math.max(0, Math.round(peak * innerWidth)));
+        StringBuilder sb = new StringBuilder(VU_BAR_WIDTH);
         sb.append('[');
-        for (int i = 0; i < width; i++) {
+        for (int i = 0; i < innerWidth; i++) {
             sb.append(i < filled ? '#' : '-');
         }
         sb.append(']');
