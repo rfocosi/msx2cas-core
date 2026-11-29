@@ -33,6 +33,18 @@ public class BasConverter extends AbstractFileConverter {
         super(inputFileName, speed);
     }
 
+    /**
+     * Constructor for BasConverter backed by in-memory bytes.
+     *
+     * @param inputFileName Original input file name (optional)
+     * @param inputData Raw file bytes
+     * @param speed Target {@link TapeSpeed}
+     * @throws FlowException If validating the file fails
+     */
+    public BasConverter(String inputFileName, byte[] inputData, TapeSpeed speed) throws FlowException {
+        super(inputFileName, inputData, speed);
+    }
+
     @Override
     public TapeImage convertToTape() throws FlowException {
         TapeBuilder builder = new TapeBuilder(inputFileName, effectiveSpeed());

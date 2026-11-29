@@ -48,6 +48,20 @@ public class TsxConverter extends AbstractFileConverter {
         this.turbo = turbo;
     }
 
+    /**
+     * Constructor for TsxConverter backed by in-memory bytes.
+     *
+     * @param inputFileName Original input file name (optional)
+     * @param inputData Raw TSX bytes
+     * @param speed Optional speed override ({@code null} preserves native TSX timings)
+     * @param turbo Rejects TSX conversion with {@code tsx_turbo_retime_not_supported} when {@code true}
+     * @throws FlowException If validating the input fails
+     */
+    public TsxConverter(String inputFileName, byte[] inputData, TapeSpeed speed, boolean turbo) throws FlowException {
+        super(inputFileName, inputData, speed);
+        this.turbo = turbo;
+    }
+
     @Override
     protected void validateMinFileSize() {
         // TsxParser performs full header and length validation.

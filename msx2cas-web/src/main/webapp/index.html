@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <script>
+        try {
+            var storedScheme = localStorage.getItem('color-scheme');
+            if (storedScheme === 'light' || storedScheme === 'dark') {
+                document.querySelector('meta[name="color-scheme"]').content = storedScheme;
+            }
+        } catch (e) {}
+    </script>
+    <title>MSX2CAS Web — Virtual Cassette Tape Deck</title>
+    <meta name="description" content="Convert and play MSX ROM, BIN, BAS, CAS, TSX, and ASCII files directly in the browser via Web Audio API.">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <header class="top-bar">
+            <div class="brand">
+                <img src="./icons/icon.svg" alt="" width="36" height="36" class="brand-icon">
+                <div>
+                    <h1 class="brand-title">MSX2CAS <span class="badge-version">v8.0</span></h1>
+                    <p class="brand-subtitle" data-i18n="appSubtitle">Conversor e Gravador K7 Virtual para MSX — 100% no Navegador</p>
+                </div>
+            </div>
+            <div class="top-actions">
+                <span id="wakeLockBadge" class="status-pill is-hidden" data-i18n="wakeLockActive">Tela Ativa</span>
+                <span id="pwaBadge" class="status-pill" data-i18n="offlineReady">Offline PWA</span>
+                <button id="langToggle" type="button" class="btn-ghost" aria-label="Switch language">EN</button>
+                <button id="themeToggle" type="button" class="btn-ghost btn-icon" data-i18n-aria="toggleTheme" aria-label="Alternar tema claro/escuro">
+                    <span class="theme-icon theme-icon-sun" aria-hidden="true">☀</span>
+                    <span class="theme-icon theme-icon-moon" aria-hidden="true">☾</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="main-grid">
+            <!-- 1. File Input & MSX Command Hint -->
+            <section class="card drop-section" aria-label="File selection">
+                <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-controls="fileInput">
+                    <input id="fileInput" type="file" class="visually-hidden" accept=".rom,.bin,.bas,.cas,.tsx,.txt,.asc,.ldr">
+                    <div class="drop-zone-content">
+                        <div class="drop-icon" aria-hidden="true">⏏</div>
+                        <p class="drop-title" data-i18n="dropTitle">Arraste um arquivo MSX aqui ou clique para selecionar</p>
+                        <p class="drop-hint" data-i18n="dropHint">Suporta .ROM (16K–2MB MegaROM), .BIN, .BAS, .CAS, .TSX e ASCII</p>
+                        <span class="btn-primary btn-inline" data-i18n="chooseFile">Escolher arquivo</span>
+                    </div>
+                </div>
+
+                <div id="fileSummary" class="file-summary is-hidden">
+                    <div class="file-meta">
+                        <span id="fileTypeBadge" class="type-badge">ROM</span>
+                        <div class="file-meta-text">
+                            <strong id="fileNameLabel" class="mono">GAME.ROM</strong>
+                            <span id="fileMetaDetails" class="muted">32 KB • CAS: GAME</span>
+                        </div>
+                    </div>
+
+                    <div class="msx-cmd-box">
+                        <div class="msx-cmd-header">
+                            <span class="msx-cmd-label" data-i18n="msxCommandLabel">Digite no seu MSX</span>
+                            <button id="copyCmdBtn" type="button" class="btn-mini" data-i18n="copyCmd">Copiar</button>
+                        </div>
+                        <code id="msxCommandCode" class="msx-cmd-code">BLOAD "CAS:",R</code>
+                        <p id="msxCommandNote" class="msx-cmd-note"></p>
+                    </div>
+                </div>
+
+                <div id="errorBanner" class="error-banner is-hidden" role="alert"></div>
+            </section>
+
+            <!-- 2. Profiles & Advanced Options -->
+            <section class="card options-section" aria-labelledby="profilesHeading">
+                <h2 id="profilesHeading" class="section-title" data-i18n="profilesTitle">Perfil de Conversão</h2>
+
+                <div class="profile-grid" role="radiogroup" aria-labelledby="profilesHeading">
+                    <button type="button" class="profile-card" data-profile="compatible" aria-pressed="false">
+                        <strong data-i18n="profileCompatible">Compatible</strong>
+                        <span data-i18n="profileCompatibleDesc">1200 bps • Máxima compatibilidade</span>
+                    </button>
+                    <button type="button" class="profile-card is-active" data-profile="default" aria-pressed="true">
+                        <strong data-i18n="profileDefault">Default</strong>
+                        <span data-i18n="profileDefaultDesc">2400 bps • Padrão recomendado</span>
+                    </button>
+                    <button type="button" class="profile-card" data-profile="fastest" aria-pressed="false">
+                        <strong data-i18n="profileFastest">Fastest</strong>
+                        <span data-i18n="profileFastestDesc">2400 bps + Stage-2 Z80 PWM Turbo</span>
+                    </button>
+                </div>
+
+                <p id="tsxNativeNote" class="info-note is-hidden" data-i18n="tsxNativeHint"></p>
+                <p id="megaRamAutoNote" class="info-note is-hidden" data-i18n="megaRamAutoTip"></p>
+
+                <details id="advancedDetails" class="advanced-accordion">
+                    <summary data-i18n="advancedOptions">Opções avançadas</summary>
+                    <div class="advanced-body">
+                        <div class="form-grid">
+                            <label class="field">
+                                <span data-i18n="tapeSpeedLabel">Velocidade da fita (Stage-1)</span>
+                                <select id="speedSelect">
+                                    <option value="0" data-i18n="speedNative">Nativa (TSX)</option>
+                                    <option value="1200">1200 bps</option>
+                                    <option value="2400" selected>2400 bps</option>
+                                    <option value="3000">3000 bps</option>
+                                </select>
+                            </label>
+
+                            <label class="field">
+                                <span data-i18n="playbackRateLabel">Taxa de áudio (Play)</span>
+                                <select id="sampleRateSelect">
+                                    <option value="44100">44100 Hz</option>
+                                </select>
+                            </label>
+
+                            <label class="field" id="mapperField">
+                                <span data-i18n="mapperLabel">Mapper MegaROM</span>
+                                <select id="mapperSelect">
+                                    <option value="auto">Auto</option>
+                                    <option value="konami4">Konami4</option>
+                                    <option value="konami5">Konami5 (SCC)</option>
+                                    <option value="ascii8">ASCII8</option>
+                                    <option value="ascii16">ASCII16</option>
+                                </select>
+                            </label>
+
+                            <label class="field">
+                                <span data-i18n="wavExportRateLabel">Taxa de amostragem (Exportação WAV)</span>
+                                <select id="wavRateSelect">
+                                    <option value="0" data-i18n="sameAsPlayback">Mesma do Play</option>
+                                    <option value="11025">11025 Hz</option>
+                                    <option value="22050">22050 Hz</option>
+                                    <option value="33075">33075 Hz</option>
+                                    <option value="44100">44100 Hz</option>
+                                    <option value="48000">48000 Hz</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="switches-grid">
+                            <label class="switch-row">
+                                <span data-i18n="turboLabel">Stage-2 Z80 PWM Turbo (-f)</span>
+                                <input id="turboSwitch" type="checkbox" switch>
+                            </label>
+                            <label class="switch-row">
+                                <span data-i18n="invertLabel">Inverter polaridade da onda (-i)</span>
+                                <input id="invertSwitch" type="checkbox" switch>
+                            </label>
+                            <label class="switch-row">
+                                <span data-i18n="resetRomLabel">Resetar MSX após carregar ROM (-r)</span>
+                                <input id="resetSwitch" type="checkbox" switch>
+                            </label>
+                            <label class="switch-row">
+                                <span data-i18n="megaRamLabel">Modo MegaRAM (porta 0x8E) (-m)</span>
+                                <input id="megaRamSwitch" type="checkbox" switch>
+                            </label>
+                        </div>
+                    </div>
+                </details>
+            </section>
+
+            <!-- 3. MSX Tape Deck Player -->
+            <section class="card deck-section" aria-labelledby="deckHeading">
+                <div class="deck-header">
+                    <h2 id="deckHeading" class="section-title" data-i18n="deckTitle">MSX Tape Deck</h2>
+                    <div class="deck-status-group" role="status" aria-live="polite">
+                        <span id="statusLed" class="led led-idle" aria-hidden="true"></span>
+                        <span id="statusText" class="status-text mono" data-i18n="stateIdle">AGUARDANDO ARQUIVO</span>
+                    </div>
+                </div>
+
+                <div class="deck-display">
+                    <canvas id="oscilloscopeCanvas" class="oscilloscope" aria-hidden="true"></canvas>
+                    <div class="deck-readout mono">
+                        <span id="currentBlockLabel">—</span>
+                        <span id="tapeStatsLabel">00:00 / 00:00 (0%)</span>
+                    </div>
+                </div>
+
+                <div id="stopMarkerBanner" class="stop-banner is-hidden" role="alert">
+                    <div>
+                        <strong data-i18n="stopBannerTitle">Fita pausada no marcador #20 (Stop the Tape)</strong>
+                        <p data-i18n="stopBannerHint">Aguarde o MSX concluir a etapa atual e pressione ESPAÇO ou clique ao lado para continuar.</p>
+                    </div>
+                    <button id="resumeMarkerBtn" type="button" class="btn-primary" data-i18n="resumeTape">Continuar fita (ESPAÇO)</button>
+                </div>
+
+                <div class="progress-wrap">
+                    <progress id="tapeProgress" value="0" max="100" aria-label="Progresso da fita"></progress>
+                    <div id="blockTimeline" class="block-timeline" role="group" data-i18n-aria="timelineTitle" aria-label="Blocos da fita"></div>
+                </div>
+
+                <div class="transport-bar">
+                    <div class="transport-buttons">
+                        <button id="playPauseBtn" type="button" class="btn-primary btn-transport" disabled>
+                            <span id="playPauseIcon" aria-hidden="true">▶</span>
+                            <span id="playPauseText" data-i18n="play">Tocar</span>
+                        </button>
+                        <button id="stopBtn" type="button" class="btn-secondary btn-transport" disabled>
+                            <span aria-hidden="true">■</span>
+                            <span data-i18n="stop">Parar</span>
+                        </button>
+                        <button id="restartBtn" type="button" class="btn-secondary btn-transport" disabled>
+                            <span aria-hidden="true">⏮</span>
+                            <span data-i18n="restart">Reiniciar</span>
+                        </button>
+                    </div>
+
+                    <label class="volume-control">
+                        <span data-i18n="volume">Volume</span>
+                        <input id="volumeSlider" type="range" min="0" max="100" value="100">
+                    </label>
+                </div>
+
+                <div class="export-bar">
+                    <div class="export-buttons">
+                        <button id="exportWavBtn" type="button" class="btn-outline" disabled data-i18n="exportWav">Baixar .WAV</button>
+                        <button id="exportTsxBtn" type="button" class="btn-outline" disabled data-i18n="exportTsx">Baixar .TSX</button>
+                        <button id="exportCasBtn" type="button" class="btn-outline" disabled data-i18n="exportCas">Baixar .CAS</button>
+                    </div>
+                    <p id="casCompatNote" class="muted small-note is-hidden" data-i18n="casIncompatibleHint"></p>
+                    <p class="muted small-note" data-i18n="shortcutsHint">Atalhos: ESPAÇO Tocar/Pausar • ESC Parar • HOME Reiniciar</p>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="./js/app.js"></script>
+</body>
+</html>

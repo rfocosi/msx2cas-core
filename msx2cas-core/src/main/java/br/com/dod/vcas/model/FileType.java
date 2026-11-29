@@ -74,6 +74,25 @@ public enum FileType {
         return true;
     }
 
+    private boolean matchesAt(byte[] data, int offset) {
+        if (id.length == 0) {
+            return true;
+        }
+        if (data == null || offset < 0 || data.length - offset < id.length) {
+            return false;
+        }
+        for (int i = 0; i < id.length; i++) {
+            if ((byte) id[i] != data[offset + i]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public boolean matches(byte[] data) {
+        return matchesAt(data, 0) || (this == ROM && data != null && data.length > 32768 && matchesAt(data, 16384));
+    }
+
     public char[] getId() {
         return id;
     }

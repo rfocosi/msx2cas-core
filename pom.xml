@@ -13,6 +13,7 @@
     <modules>
         <module>msx2cas-core</module>
         <module>msx2cas-cmd</module>
+        <module>msx2cas-web</module>
     </modules>
 
     <build>

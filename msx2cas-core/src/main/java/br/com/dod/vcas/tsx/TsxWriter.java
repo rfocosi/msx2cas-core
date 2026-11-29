@@ -75,7 +75,7 @@ public class TsxWriter implements TsxOutput {
      */
     public static byte[] toBytes(TapeImage tapeImage) {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        out.writeBytes(TsxParser.TZX_MAGIC);
+        out.write(TsxParser.TZX_MAGIC, 0, TsxParser.TZX_MAGIC.length);
         out.write(TZX_MAJOR);
         out.write(TZX_MINOR);
 
@@ -115,7 +115,7 @@ public class TsxWriter implements TsxOutput {
             out.write(0x10);
             writeU16(out, b.pauseMs());
             writeU16(out, data.length);
-            out.writeBytes(data);
+            writeBytes(out, data);
         } else if (block instanceof TurboSpeedBlock b) {
             byte[] data = b.data();
             out.write(0x11);
@@ -128,7 +128,7 @@ public class TsxWriter implements TsxOutput {
             out.write(b.usedBitsInLastByte() & 0xFF);
             writeU16(out, b.pauseMs());
             writeU24(out, data.length);
-            out.writeBytes(data);
+            writeBytes(out, data);
         } else if (block instanceof PureToneBlock b) {
             out.write(0x12);
             writeU16(out, b.pulseLen());
@@ -148,7 +148,7 @@ public class TsxWriter implements TsxOutput {
             out.write(b.usedBitsInLastByte() & 0xFF);
             writeU16(out, b.pauseMs());
             writeU24(out, data.length);
-            out.writeBytes(data);
+            writeBytes(out, data);
         } else if (block instanceof DirectRecordingBlock b) {
             byte[] samples = b.samples();
             out.write(0x15);
@@ -156,7 +156,7 @@ public class TsxWriter implements TsxOutput {
             writeU16(out, b.pauseMs());
             out.write(b.usedBitsInLastByte() & 0xFF);
             writeU24(out, samples.length);
-            out.writeBytes(samples);
+            writeBytes(out, samples);
         } else if (block instanceof GeneralizedDataBlock b) {
             writeGeneralizedData(out, b);
         } else if (block instanceof PauseBlock b) {
@@ -166,7 +166,7 @@ public class TsxWriter implements TsxOutput {
             byte[] name = toShortLatin1(b.name());
             out.write(0x21);
             out.write(name.length);
-            out.writeBytes(name);
+            writeBytes(out, name);
         } else if (block instanceof GroupEndBlock) {
             out.write(0x22);
         } else if (block instanceof LoopStartBlock b) {
@@ -188,7 +188,7 @@ public class TsxWriter implements TsxOutput {
             out.write(0x31);
             out.write(b.displaySeconds() & 0xFF);
             out.write(text.length);
-            out.writeBytes(text);
+            writeBytes(out, text);
         } else if (block instanceof ArchiveInfoBlock b) {
             writeArchiveInfo(out, b);
         } else if (block instanceof HardwareTypeBlock b) {
@@ -210,7 +210,7 @@ public class TsxWriter implements TsxOutput {
                 out.write(i < id.length ? (id[i] & 0xFF) : ' ');
             }
             writeU32(out, data.length);
-            out.writeBytes(data);
+            writeBytes(out, data);
         } else if (block instanceof KcsBlock b) {
             byte[] data = b.data();
             out.write(0x4B);
@@ -222,10 +222,10 @@ public class TsxWriter implements TsxOutput {
             writeU16(out, b.onePulseLen());
             out.write(b.bitCfg() & 0xFF);
             out.write(b.byteCfg() & 0xFF);
-            out.writeBytes(data);
+            writeBytes(out, data);
         } else if (block instanceof GlueBlock b) {
             out.write(0x5A);
-            out.writeBytes(new byte[] { 'X', 'T', 'a', 'p', 'e', '!', 0x1A });
+            writeBytes(out, new byte[] { 'X', 'T', 'a', 'p', 'e', '!', 0x1A });
             out.write(b.majorVersion() & 0xFF);
             out.write(b.minorVersion() & 0xFF);
         }
@@ -265,20 +265,20 @@ public class TsxWriter implements TsxOutput {
                     writeU16(body, i < pulses.length ? pulses[i] : 0);
                 }
             }
-            body.writeBytes(b.dataStream());
+            writeBytes(body, b.dataStream());
         }
 
         byte[] bodyBytes = body.toByteArray();
         out.write(0x19);
         writeU32(out, bodyBytes.length);
-        out.writeBytes(bodyBytes);
+        writeBytes(out, bodyBytes);
     }
 
     private static void writeTextBlock(ByteArrayOutputStream out, TextBlock block) {
         byte[] text = toShortLatin1(block.text());
         out.write(0x30);
         out.write(text.length);
-        out.writeBytes(text);
+        writeBytes(out, text);
     }
 
     private static void writeArchiveInfo(ByteArrayOutputStream out, ArchiveInfoBlock block) {
@@ -291,12 +291,12 @@ public class TsxWriter implements TsxOutput {
             byte[] text = toShortLatin1(entry.text());
             body.write(entry.id() & 0xFF);
             body.write(text.length);
-            body.writeBytes(text);
+            writeBytes(body, text);
         }
         byte[] bodyBytes = body.toByteArray();
         out.write(0x32);
         writeU16(out, bodyBytes.length);
-        out.writeBytes(bodyBytes);
+        writeBytes(out, bodyBytes);
     }
 
     private static byte[] toShortLatin1(String s) {
@@ -307,6 +307,10 @@ public class TsxWriter implements TsxOutput {
         byte[] truncated = new byte[255];
         System.arraycopy(raw, 0, truncated, 0, 255);
         return truncated;
+    }
+
+    private static void writeBytes(ByteArrayOutputStream out, byte[] data) {
+        out.write(data, 0, data.length);
     }
 
     private static void writeU16(ByteArrayOutputStream out, int val) {

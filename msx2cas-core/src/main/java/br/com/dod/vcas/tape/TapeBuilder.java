@@ -129,7 +129,7 @@ public class TapeBuilder {
                 name != null ? name : "",
                 asciiContinuation);
         if (content != null && content.length > 0) {
-            entry.content.writeBytes(content);
+            entry.content.write(content, 0, content.length);
         }
         tracks.add(entry);
     }

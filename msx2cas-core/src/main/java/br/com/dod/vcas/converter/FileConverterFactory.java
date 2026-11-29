@@ -34,6 +34,17 @@ public interface FileConverterFactory {
     Converter createConverter(String filePath, ConversionOptions options) throws FlowException;
 
     /**
+     * Create a converter for in-memory file bytes with conversion options.
+     *
+     * @param fileName Original input file name (optional)
+     * @param data Raw input file bytes
+     * @param options Conversion options
+     * @return Appropriate converter for the file type
+     * @throws FlowException If there is an error creating the converter
+     */
+    Converter createConverter(String fileName, byte[] data, ConversionOptions options) throws FlowException;
+
+    /**
      * Create a converter for pre-loaded CAS entries at the specified {@link TapeSpeed}.
      *
      * @param casFiles List of CAS tracks
@@ -65,4 +76,13 @@ public interface FileConverterFactory {
      * @throws FlowException If there is an error detecting the file type
      */
     FileType detectFileType(String filePath) throws FlowException;
+
+    /**
+     * Detect the file type for the given in-memory byte array.
+     *
+     * @param data Raw file bytes
+     * @return Detected {@link FileType}
+     * @throws FlowException If there is an error detecting the file type
+     */
+    FileType detectFileType(byte[] data) throws FlowException;
 }

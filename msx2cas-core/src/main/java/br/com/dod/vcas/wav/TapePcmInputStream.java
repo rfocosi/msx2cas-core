@@ -51,7 +51,20 @@ public class TapePcmInputStream extends InputStream {
     private final BlockStepper stepper;
     private final long totalSamples;
     private final List<Long> stopPositions;
+    private final List<BlockSpan> blockSpans;
     private final byte[] singleByteBuffer = new byte[1];
+
+    /**
+     * Sample span and metadata for an expanded block inside {@link TapePcmInputStream}.
+     */
+    public record BlockSpan(
+            int blockIndex,
+            int blockId,
+            String typeName,
+            String description,
+            long startSample,
+            long endSample,
+            boolean stopMarker) {}
 
     private long accum;
     private long remainingSamples;
@@ -107,9 +120,28 @@ public class TapePcmInputStream extends InputStream {
         long preAccum = 0L;
         long preSamples = 0L;
         List<Long> stops = new ArrayList<>();
+        List<BlockSpan> spans = new ArrayList<>();
+        int currentSpanBlockIdx = -1;
+        long currentSpanStart = 0L;
+        boolean currentSpanStop = false;
         while (this.stepper.advance()) {
+            int stepBlockIdx = this.stepper.runBlockIdx;
+            if (stepBlockIdx != currentSpanBlockIdx) {
+                if (currentSpanBlockIdx >= 0 && preSamples > currentSpanStart) {
+                    spans.add(buildBlockSpan(
+                            spans.size(),
+                            this.expandedBlocks.get(currentSpanBlockIdx),
+                            currentSpanStart,
+                            preSamples,
+                            currentSpanStop));
+                }
+                currentSpanBlockIdx = stepBlockIdx;
+                currentSpanStart = preSamples;
+                currentSpanStop = false;
+            }
             if (this.stepper.runIsStopMarker) {
                 stops.add(preSamples);
+                currentSpanStop = true;
             }
             long count;
             if (this.stepper.runExactSamples >= 0L) {
@@ -122,8 +154,17 @@ public class TapePcmInputStream extends InputStream {
             }
             preSamples += count;
         }
+        if (currentSpanBlockIdx >= 0 && preSamples > currentSpanStart) {
+            spans.add(buildBlockSpan(
+                    spans.size(),
+                    this.expandedBlocks.get(currentSpanBlockIdx),
+                    currentSpanStart,
+                    preSamples,
+                    currentSpanStop));
+        }
         this.totalSamples = preSamples;
         this.stopPositions = Collections.unmodifiableList(stops);
+        this.blockSpans = Collections.unmodifiableList(spans);
         this.stepper.reset();
     }
 
@@ -152,6 +193,58 @@ public class TapePcmInputStream extends InputStream {
      */
     public List<Long> getStopPositions() {
         return stopPositions;
+    }
+
+    /**
+     * Get sample intervals and metadata for each audio-producing block in the stream.
+     *
+     * @return Unmodifiable list of {@link BlockSpan} in playback order
+     */
+    public List<BlockSpan> getBlockSpans() {
+        return blockSpans;
+    }
+
+    private static BlockSpan buildBlockSpan(
+            int index, TapeBlock block, long startSample, long endSample, boolean stopMarker) {
+        String typeName;
+        String description;
+        if (block instanceof KcsBlock b) {
+            typeName = "KCS";
+            description = "MSX KCS (#4B) - " + b.data().length + " bytes";
+        } else if (block instanceof TurboSpeedBlock b) {
+            typeName = "TURBO";
+            description = "Turbo PWM (#11) - " + b.data().length + " bytes";
+        } else if (block instanceof StandardSpeedBlock b) {
+            typeName = "STD";
+            description = "Standard (#10) - " + b.data().length + " bytes";
+        } else if (block instanceof PureToneBlock b) {
+            typeName = "TONE";
+            description = "Pure Tone (#12) - " + b.pulseCount() + " pulses";
+        } else if (block instanceof PulseSequenceBlock b) {
+            typeName = "PULSE";
+            description = "Pulse Sequence (#13) - " + b.pulseLengths().length + " pulses";
+        } else if (block instanceof PureDataBlock b) {
+            typeName = "DATA";
+            description = "Pure Data (#14) - " + b.data().length + " bytes";
+        } else if (block instanceof DirectRecordingBlock b) {
+            typeName = "DIRECT";
+            description = "Direct Recording (#15) - " + b.samples().length + " bytes";
+        } else if (block instanceof GeneralizedDataBlock) {
+            typeName = "GEN";
+            description = "Generalized Data (#19)";
+        } else if (block instanceof PauseBlock b) {
+            if (b.isStopTape() || stopMarker) {
+                typeName = "STOP";
+                description = "Stop the Tape (#20)";
+            } else {
+                typeName = "PAUSE";
+                description = "Pause (#20) - " + b.durationMs() + " ms";
+            }
+        } else {
+            typeName = "BLOCK";
+            description = "Block #" + Integer.toHexString(block.blockId()).toUpperCase();
+        }
+        return new BlockSpan(index, block.blockId(), typeName, description, startSample, endSample, stopMarker);
     }
 
     /**
@@ -329,6 +422,7 @@ public class TapePcmInputStream extends InputStream {
         long runTStates;
         long runExactSamples;
         boolean runIsStopMarker;
+        int runBlockIdx;
 
         private BlockStepper(List<TapeBlock> blocks, byte lowByte, byte highByte, long sampleRate) {
             this.blocks = blocks;
@@ -359,12 +453,14 @@ public class TapePcmInputStream extends InputStream {
             this.runTStates = 0L;
             this.runExactSamples = -1L;
             this.runIsStopMarker = false;
+            this.runBlockIdx = -1;
         }
 
         private boolean advance() {
             this.runExactSamples = -1L;
             this.runIsStopMarker = false;
             while (blockIdx < blocks.size()) {
+                this.runBlockIdx = blockIdx;
                 TapeBlock block = blocks.get(blockIdx);
                 if (block instanceof KcsBlock b) {
                     if (stepKcs(b)) {

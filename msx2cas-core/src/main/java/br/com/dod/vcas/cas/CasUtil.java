@@ -133,7 +133,8 @@ public class CasUtil {
                     throw FlowException.error("cas_incompatible_blocks");
                 }
                 writeChars(out, HEADER);
-                out.writeBytes(kcs.data());
+                byte[] kcsData = kcs.data();
+                out.write(kcsData, 0, kcsData.length);
                 kcsCount++;
             } else if (!TapeImage.isNonAudioStructuralBlock(block)) {
                 throw FlowException.error("cas_incompatible_blocks");
@@ -188,7 +189,7 @@ public class CasUtil {
             }
             byte[] content = casFile.getContentBytes();
             if (content != null) {
-                out.writeBytes(content);
+                out.write(content, 0, content.length);
             }
         }
         return out.toByteArray();

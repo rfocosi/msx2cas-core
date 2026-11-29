@@ -68,6 +68,24 @@ public abstract class AbstractFileConverter implements Converter {
     }
 
     /**
+     * Constructor backed by an in-memory byte array with optional {@link TapeSpeed}.
+     *
+     * @param inputFileName Original input file name (optional)
+     * @param inputData Raw file bytes
+     * @param speed Target tape speed (may be {@code null} for native TSX timings)
+     * @throws FlowException If input data is missing or too small
+     */
+    protected AbstractFileConverter(String inputFileName, byte[] inputData, TapeSpeed speed) throws FlowException {
+        this.inputFileName = inputFileName;
+        this.speed = speed;
+        if (inputData == null) {
+            throw FlowException.error("file_not_found");
+        }
+        this.inputMemPointer = inputData.clone();
+        validateMinFileSize();
+    }
+
+    /**
      * Effective {@link TapeSpeed} for non-TSX conversions (defaults to {@link TapeSpeed#BPS_2400}).
      *
      * @return Non-null {@link TapeSpeed}

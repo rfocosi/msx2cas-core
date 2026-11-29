@@ -54,4 +54,22 @@ public class FileCommons {
         }
         return fileType;
     }
+
+    public static FileType detectFile(byte[] data) throws FlowException {
+        if (data == null || data.length == 0) {
+            throw FlowException.error("file_size_invalid");
+        }
+        if (FileType.TSX.matches(data)) {
+            return FileType.TSX;
+        } else if (FileType.CAS.matches(data)) {
+            return FileType.CAS;
+        } else if (FileType.BAS.matches(data)) {
+            return FileType.BAS;
+        } else if (FileType.BIN.matches(data)) {
+            return FileType.BIN;
+        } else if (FileType.ROM.matches(data)) {
+            return FileType.ROM;
+        }
+        return FileType.ASCII;
+    }
 }

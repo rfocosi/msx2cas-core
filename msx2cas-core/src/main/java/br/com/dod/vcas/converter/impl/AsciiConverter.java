@@ -39,6 +39,19 @@ public class AsciiConverter extends AbstractFileConverter {
         setup();
     }
 
+    /**
+     * Constructor for AsciiConverter backed by in-memory bytes.
+     *
+     * @param inputFileName Original input file name (optional)
+     * @param inputData Raw file bytes
+     * @param speed Target {@link TapeSpeed}
+     * @throws FlowException If validating the file fails
+     */
+    public AsciiConverter(String inputFileName, byte[] inputData, TapeSpeed speed) throws FlowException {
+        super(inputFileName, inputData, speed);
+        setup();
+    }
+
     private void setup() throws FlowException {
         fixFileNewLines();
 
