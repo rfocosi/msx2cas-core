@@ -1,4 +1,4 @@
-const CACHE_NAME = 'msx2cas-web-v4';
+const CACHE_NAME = 'msx2cas-web-v5';
 const PRECACHE_ASSETS = [
     './',
     './index.html',

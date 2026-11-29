@@ -117,7 +117,8 @@ body {
 }
 
 .brand-icon {
-    border-radius: 8px;
+    border-radius: 0;
+    object-fit: contain;
 }
 
 .brand-title {
