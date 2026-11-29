@@ -1,4 +1,4 @@
-const CACHE_NAME = 'msx2cas-web-v3';
+const CACHE_NAME = 'msx2cas-web-v5';
 const PRECACHE_ASSETS = [
     './',
     './index.html',
@@ -12,9 +12,9 @@ const PRECACHE_ASSETS = [
     './js/oscilloscope.js',
     './js/tape-worklet.js',
     './manifest.webmanifest',
-    './icons/icon.svg',
     './icons/icon-192.png',
-    './icons/icon-512.png'
+    './icons/icon-512.png',
+    './icons/icon-512-maskable.png'
 ];
 
 self.addEventListener('install', (event) => {
