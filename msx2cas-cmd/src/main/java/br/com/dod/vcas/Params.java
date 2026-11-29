@@ -18,10 +18,7 @@ import br.com.dod.vcas.model.TapeSpeed;
 import br.com.dod.vcas.util.FileCommons;
 
 class Params {
-    private static final String PROFILES = "compatible|default|fastest";
-    private static final String SPEEDS = "1200|2400|3000";
-    private static final String SAMPLE_RATES = "11025|22050|33075|44100|48000";
-
+    private Subcommand subcommand;
     private TapeProfile profile = TapeProfile.DEFAULT;
     private boolean resetRom;
     private boolean megaRam;
@@ -37,28 +34,69 @@ class Params {
     Params(String[] args) {
         printVersion();
 
+        if (args == null || args.length < 1) {
+            CliHelp.printGlobalUsage();
+            return;
+        }
+
+        if ("-h".equals(args[0]) || "--help".equals(args[0])) {
+            CliHelp.printGlobalUsage();
+            return;
+        }
+
+        if ("help".equalsIgnoreCase(args[0])) {
+            if (args.length >= 2) {
+                Subcommand target = Subcommand.fromToken(args[1]);
+                if (target != null) {
+                    CliHelp.printUsage(target);
+                } else {
+                    System.out.println("Error: Unknown command '" + args[1] + "'.");
+                    CliHelp.printGlobalUsage();
+                }
+            } else {
+                CliHelp.printGlobalUsage();
+            }
+            return;
+        }
+
+        Subcommand cmd = Subcommand.fromToken(args[0]);
+        if (cmd == null) {
+            if (args[0].startsWith("-") || hasInputExtension(args[0])) {
+                System.out.println("Error: Missing subcommand. Use 'play', 'convert', or 'record'.");
+            } else {
+                System.out.println("Error: Unknown command '" + args[0] + "'.");
+            }
+            CliHelp.printGlobalUsage();
+            return;
+        }
+
+        this.subcommand = cmd;
+        switch (cmd) {
+            case PLAY -> parseTapeArgs(args, false);
+            case CONVERT -> parseTapeArgs(args, true);
+            case RECORD -> this.recordConfig = parseRecordArgs(args);
+        }
+    }
+
+    private void parseTapeArgs(String[] args, boolean isConvert) {
+        Subcommand currentCmd = isConvert ? Subcommand.CONVERT : Subcommand.PLAY;
         try {
-            if (args == null || args.length < 1) {
-                displayUsage();
-                return;
-            }
-
-            if ("record".equalsIgnoreCase(args[0])) {
-                this.recordConfig = parseRecordArgs(args);
-                return;
-            }
-
             boolean hasProfile = false;
             boolean hasBps = false;
             boolean hasSampleRate = false;
             boolean hasTurbo = false;
-            OutputMode outputMode = OutputMode.PLAY;
+            OutputMode outputMode = isConvert ? null : OutputMode.PLAY;
             String customOutputName = "";
             LinkedHashSet<String> inputFiles = new LinkedHashSet<>();
             boolean seenInputFile = false;
 
-            for (int i = 0; i < args.length; i++) {
+            for (int i = 1; i < args.length; i++) {
                 String arg = args[i];
+                if ("-h".equals(arg) || "--help".equals(arg)) {
+                    CliHelp.printUsage(currentCmd);
+                    files.clear();
+                    return;
+                }
                 if (seenInputFile) {
                     if (arg.startsWith("-")) {
                         throw new IllegalArgumentException("Options must precede input files: " + arg);
@@ -106,12 +144,15 @@ class Params {
                         hasBps = true;
                     }
                     case "-w", "--wav", "-c", "--cas", "-t", "--tsx" -> {
+                        if (!isConvert) {
+                            throw new IllegalArgumentException("Unknown option for play: " + arg);
+                        }
                         OutputMode requested = switch (arg) {
                             case "-w", "--wav" -> OutputMode.WAV;
                             case "-c", "--cas" -> OutputMode.CAS;
                             default -> OutputMode.TSX;
                         };
-                        if (outputMode != OutputMode.PLAY) {
+                        if (outputMode != null) {
                             throw new IllegalArgumentException("Cannot combine -w/--wav, -c/--cas, and -t/--tsx");
                         }
                         outputMode = requested;
@@ -140,6 +181,10 @@ class Params {
                         inputFiles.add(arg);
                     }
                 }
+            }
+
+            if (isConvert && outputMode == null) {
+                outputMode = OutputMode.TSX;
             }
 
             if (hasProfile) {
@@ -174,8 +219,10 @@ class Params {
             }
 
             populateFiles(inputFiles, customOutputName, outputMode, hasBps || hasProfile);
-        } catch (Throwable e) {
-            displayUsage();
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+            files.clear();
+            CliHelp.printUsage(currentCmd);
         }
     }
 
@@ -256,166 +303,136 @@ class Params {
         System.out.println("MSX2Cas v" + getVersion());
     }
 
-    private static void displayUsage() {
-        System.out.println("""
-                Usage: msx2cas [options] <input-file> [<input-file>...]
+    private RecordConfig parseRecordArgs(String[] args) {
+        try {
+            boolean listDevices = false;
+            String deviceSelector = null;
+            OutputMode mode = null;
+            String outputName = null;
+            boolean saveWav = false;
+            String saveWavPath = null;
+            Integer silenceTimeout = null;
+            boolean silenceTimeoutDisabled = false;
+            TapeSpeed speedHint = null;
+            SampleRate sr = SampleRate.DEFAULT;
+            boolean inv = false;
 
-                Profiles:
-                  -p, --profile <name>              Conversion preset (%s; default: default; preserves native timing for TSX input when omitted)
-                                                      compatible: 1200 bps, 44100 Hz, standard loader
-                                                      default:    2400 bps, 44100 Hz, standard loader
-                                                      fastest:    2400 bps Stage-1, 48000 Hz, Stage-2 turbo (ROM/BIN)
+            for (int i = 1; i < args.length; i++) {
+                String arg = args[i];
+                switch (arg) {
+                    case "-h", "--help" -> {
+                        CliHelp.printRecordUsage();
+                        return null;
+                    }
+                    case "--list-devices" -> listDevices = true;
+                    case "--device" -> {
+                        if (i + 1 >= args.length) {
+                            throw new IllegalArgumentException("Missing device after " + arg);
+                        }
+                        deviceSelector = args[++i];
+                    }
+                    case "-t", "--tsx", "-c", "--cas" -> {
+                        OutputMode requested = ("-c".equals(arg) || "--cas".equals(arg))
+                                ? OutputMode.CAS
+                                : OutputMode.TSX;
+                        if (mode != null) {
+                            throw new IllegalArgumentException("Cannot combine -t/--tsx and -c/--cas");
+                        }
+                        mode = requested;
+                        if (i + 1 < args.length && !args[i + 1].startsWith("-")) {
+                            outputName = args[++i];
+                        }
+                    }
+                    case "--save-wav" -> {
+                        saveWav = true;
+                        if (i + 1 < args.length && !args[i + 1].startsWith("-")) {
+                            saveWavPath = args[++i];
+                        }
+                    }
+                    case "--silence-timeout" -> {
+                        if (i + 1 >= args.length) {
+                            throw new IllegalArgumentException("Missing seconds after " + arg);
+                        }
+                        int parsed;
+                        try {
+                            parsed = Integer.parseInt(args[++i]);
+                        } catch (NumberFormatException nfe) {
+                            throw new IllegalArgumentException("Invalid silence timeout: " + args[i]);
+                        }
+                        if (parsed <= 0) {
+                            throw new IllegalArgumentException("Silence timeout must be positive: " + parsed);
+                        }
+                        silenceTimeout = parsed;
+                    }
+                    case "--silence-timeout-disabled" -> silenceTimeoutDisabled = true;
+                    case "-s", "--sr" -> {
+                        if (i + 1 >= args.length) {
+                            throw new IllegalArgumentException("Missing sample rate after " + arg);
+                        }
+                        sr = SampleRate.fromString(args[++i]);
+                    }
+                    case "-b", "--bps" -> {
+                        if (i + 1 >= args.length) {
+                            throw new IllegalArgumentException("Missing bps after " + arg);
+                        }
+                        speedHint = TapeSpeed.fromToken(args[++i]);
+                    }
+                    case "-i", "--invert-waveform" -> inv = true;
+                    default -> throw new IllegalArgumentException("Unknown record option: " + arg);
+                }
+            }
 
-                Output options:
-                  -c, --cas [<output-file>]         Write a CAS file with <output-file> name OR with file token name (cannot combine with -f/--turbo or -p fastest)
-                  -t, --tsx [<output-file>]         Write a TSX file with <output-file> name OR with file token name
-                  -w, --wav [<output-file>]         Write a WAV file with <output-file> name OR with file token name
+            if (silenceTimeout != null && silenceTimeoutDisabled) {
+                throw new IllegalArgumentException("Cannot combine --silence-timeout and --silence-timeout-disabled");
+            }
 
-                Advanced options (override profile defaults):
-                  -i, --invert-waveform             Invert waveform (fix playback on some soundboards)
-                  -r, --reset                       Reset MSX after loading a ROM
-                  -m, --megarom [<mapper>]          Load MegaROM into MegaRAM cartridge (port 0x8E);
-                                                    optional mapper: auto, konami4, konami5, ascii8, ascii16 (default: auto)
-                  -f, --turbo, --fast-load          Enable Stage-2 Z80 PWM turbo loader for ROM and BIN files (cannot combine with -c/--cas)
-                  -b, --bps <rate>                  Tape speed in bps (%s; default: 2400; preserves native timing for TSX input when omitted)
-                  -s, --sr <rate>                   Audio output sample rate in Hz (%s; default: 44100)
+            OutputMode effectiveMode = mode != null ? mode : OutputMode.TSX;
+            String defaultExt = effectiveMode == OutputMode.CAS ? ".cas" : ".tsx";
+            String effectiveOut = (outputName != null && !outputName.isBlank())
+                    ? outputName
+                    : "recording" + defaultExt;
+            if (!effectiveOut.toLowerCase(Locale.ROOT).endsWith(defaultExt)) {
+                effectiveOut = effectiveOut.replaceAll("(.+)\\..{1,4}$", "$1") + defaultExt;
+            }
 
-                <input-file>: A ROM, BIN, LDR, MX1, MX2, CAS, TSX, WAV, BAS(tokenize or not) file
-                If you do not use -c/--cas, -t/--tsx, or -w/--wav, MSX2Cas will play to default sound interface
+            String effectiveWav = null;
+            if (saveWav) {
+                if (saveWavPath != null && !saveWavPath.isBlank()) {
+                    effectiveWav = saveWavPath.toLowerCase(Locale.ROOT).endsWith(".wav")
+                            ? saveWavPath
+                            : saveWavPath + ".wav";
+                } else {
+                    effectiveWav = effectiveOut.replaceFirst("(.+)\\..{1,4}$", "$1") + ".wav";
+                }
+            }
 
-                Live Audio Recording:
-                  msx2cas record [options]
+            int effectiveTimeout = silenceTimeoutDisabled
+                    ? 0
+                    : (silenceTimeout != null ? silenceTimeout : RecordConfig.DEFAULT_SILENCE_TIMEOUT_SECONDS);
 
-                  --list-devices                    List available audio input devices and exit
-                  --device <index|name>             Select audio input device by index or name substring
-                  -t, --tsx [<output-file>]         Write TSX output (default: recording.tsx)
-                  -c, --cas [<output-file>]         Write CAS output (default: recording.cas)
-                  --save-wav [<output-file>]        Also save raw captured audio as 16-bit WAV
-                  --silence-timeout <seconds>       Auto-stop after N seconds of silence (default: 10s after first signal)
-                  --silence-timeout-disabled        Disable automatic silence timeout (stop manually with ESC/ENTER)
-                  -b, --bps <rate>                  Optional KCS speed hint (%s; auto-detected when omitted)
-                  -s, --sr <rate>                   Capture sample rate in Hz (%s; default: 44100)
-                  -i, --invert-waveform             Invert captured waveform polarity""".formatted(
-                PROFILES.replace("|", ", "), SPEEDS.replace("|", ", "), SAMPLE_RATES.replace("|", ", "),
-                SPEEDS.replace("|", ", "), SAMPLE_RATES.replace("|", ", ")));
+            this.sampleRate = sr;
+            this.tapeSpeed = speedHint;
+            this.inverted = inv;
+
+            return new RecordConfig(
+                    listDevices,
+                    deviceSelector,
+                    effectiveMode,
+                    effectiveOut,
+                    effectiveWav,
+                    sr,
+                    speedHint,
+                    inv,
+                    effectiveTimeout);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Error: " + e.getMessage());
+            CliHelp.printRecordUsage();
+            return null;
+        }
     }
 
-    private RecordConfig parseRecordArgs(String[] args) {
-        boolean listDevices = false;
-        String deviceSelector = null;
-        OutputMode mode = null;
-        String outputName = null;
-        boolean saveWav = false;
-        String saveWavPath = null;
-        Integer silenceTimeout = null;
-        boolean silenceTimeoutDisabled = false;
-        TapeSpeed speedHint = null;
-        SampleRate sr = SampleRate.DEFAULT;
-        boolean inv = false;
-
-        for (int i = 1; i < args.length; i++) {
-            String arg = args[i];
-            switch (arg) {
-                case "--list-devices" -> listDevices = true;
-                case "--device" -> {
-                    if (i + 1 >= args.length) {
-                        throw new IllegalArgumentException("Missing device after " + arg);
-                    }
-                    deviceSelector = args[++i];
-                }
-                case "-t", "--tsx", "-c", "--cas" -> {
-                    OutputMode requested = ("-c".equals(arg) || "--cas".equals(arg))
-                            ? OutputMode.CAS
-                            : OutputMode.TSX;
-                    if (mode != null) {
-                        throw new IllegalArgumentException("Cannot combine -t/--tsx and -c/--cas");
-                    }
-                    mode = requested;
-                    if (i + 1 < args.length && !args[i + 1].startsWith("-")) {
-                        outputName = args[++i];
-                    }
-                }
-                case "--save-wav" -> {
-                    saveWav = true;
-                    if (i + 1 < args.length && !args[i + 1].startsWith("-")) {
-                        saveWavPath = args[++i];
-                    }
-                }
-                case "--silence-timeout" -> {
-                    if (i + 1 >= args.length) {
-                        throw new IllegalArgumentException("Missing seconds after " + arg);
-                    }
-                    int parsed;
-                    try {
-                        parsed = Integer.parseInt(args[++i]);
-                    } catch (NumberFormatException nfe) {
-                        throw new IllegalArgumentException("Invalid silence timeout: " + args[i]);
-                    }
-                    if (parsed <= 0) {
-                        throw new IllegalArgumentException("Silence timeout must be positive: " + parsed);
-                    }
-                    silenceTimeout = parsed;
-                }
-                case "--silence-timeout-disabled" -> silenceTimeoutDisabled = true;
-                case "-s", "--sr" -> {
-                    if (i + 1 >= args.length) {
-                        throw new IllegalArgumentException("Missing sample rate after " + arg);
-                    }
-                    sr = SampleRate.fromString(args[++i]);
-                }
-                case "-b", "--bps" -> {
-                    if (i + 1 >= args.length) {
-                        throw new IllegalArgumentException("Missing bps after " + arg);
-                    }
-                    speedHint = TapeSpeed.fromToken(args[++i]);
-                }
-                case "-i", "--invert-waveform" -> inv = true;
-                default -> throw new IllegalArgumentException("Unknown record option: " + arg);
-            }
-        }
-
-        if (silenceTimeout != null && silenceTimeoutDisabled) {
-            throw new IllegalArgumentException("Cannot combine --silence-timeout and --silence-timeout-disabled");
-        }
-
-        OutputMode effectiveMode = mode != null ? mode : OutputMode.TSX;
-        String defaultExt = effectiveMode == OutputMode.CAS ? ".cas" : ".tsx";
-        String effectiveOut = (outputName != null && !outputName.isBlank())
-                ? outputName
-                : "recording" + defaultExt;
-        if (!effectiveOut.toLowerCase(Locale.ROOT).endsWith(defaultExt)) {
-            effectiveOut = effectiveOut.replaceAll("(.+)\\..{1,4}$", "$1") + defaultExt;
-        }
-
-        String effectiveWav = null;
-        if (saveWav) {
-            if (saveWavPath != null && !saveWavPath.isBlank()) {
-                effectiveWav = saveWavPath.toLowerCase(Locale.ROOT).endsWith(".wav")
-                        ? saveWavPath
-                        : saveWavPath + ".wav";
-            } else {
-                effectiveWav = effectiveOut.replaceFirst("(.+)\\..{1,4}$", "$1") + ".wav";
-            }
-        }
-
-        int effectiveTimeout = silenceTimeoutDisabled
-                ? 0
-                : (silenceTimeout != null ? silenceTimeout : RecordConfig.DEFAULT_SILENCE_TIMEOUT_SECONDS);
-
-        this.sampleRate = sr;
-        this.tapeSpeed = speedHint;
-        this.inverted = inv;
-
-        return new RecordConfig(
-                listDevices,
-                deviceSelector,
-                effectiveMode,
-                effectiveOut,
-                effectiveWav,
-                sr,
-                speedHint,
-                inv,
-                effectiveTimeout);
+    Subcommand subcommand() {
+        return subcommand;
     }
 
     RecordConfig getRecordConfig() {

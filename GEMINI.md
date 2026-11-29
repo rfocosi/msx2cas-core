@@ -32,20 +32,25 @@ After building, you can find the artifacts in `msx2cas-cmd/target/`:
 - **Linux Binary**: `./msx2cas-cmd/target/msx2cas`
 - **Windows EXE**: `msx2cas-cmd/target/msx2cas.exe`
 
-### CLI Options
+### CLI Subcommands & Options
+`msx2cas` requires an explicit subcommand: `play`, `convert`, or `record` (use `-h`/`--help` or `help <command>` for usage).
+
+#### `msx2cas play [options] <input-file> [<input-file>...]`
 - `-p`, `--profile <compatible|default|fastest>`: Predefined conversion profile (`compatible`: `1200 bps`, `44100 Hz`; `default`: `2400 bps`, `44100 Hz`; `fastest`: `2400 bps` Stage-1, `48000 Hz`, Stage-2 `-f` turbo). Preserves native `.tsx` timing when omitted; explicit `-b`/`-s`/`-f` flags override profile defaults.
-- `-w`, `--wav [<output-file>]`: Write to WAV file instead of playing audio (renders `#20` Stop-the-Tape markers as 4s silence).
-- `-t`, `--tsx [<output-file>]`: Write to TSX file (TZX 1.21 / `#4B`; preserves native timing on `.tsx` input when `-b`/`--bps` is omitted; cannot combine with `-w`/`--wav` or `-c`/`--cas`).
-- `-c`, `--cas [<output-file>]`: Write to CAS file (cannot combine with `-f`/`--turbo`, `-t`/`--tsx`, or `-w`/`--wav`).
-- `-f`, `--turbo`, `--fast-load`: Enable Stage-2 Z80 PWM turbo loader for ROM and BIN files (cannot combine with `-c`/`--cas`).
+- `-f`, `--turbo`, `--fast-load`: Enable Stage-2 Z80 PWM turbo loader for ROM and BIN files.
 - `-b`, `--bps <1200|2400|3000>`: Stage-1 / standard tape speed in bps (default: `2400`; preserves native timing for `.tsx` inputs when omitted).
-- `-s`, `--sr <11025|22050|33075|44100|48000>`: Output WAV/audio PCM sample rate in Hz (default: `44100`; use `-s 33075` for fastest Stage-2 `-f`/`--turbo` WAV/playback speed).
+- `-s`, `--sr <11025|22050|33075|44100|48000>`: Output audio PCM sample rate in Hz (default: `44100`; use `-s 33075` for fastest Stage-2 `-f`/`--turbo` playback speed).
 - `-r`, `--reset`: Reset MSX after loading a ROM.
 - `-m`, `--megarom [<auto|konami4|konami5|ascii8|ascii16>]`: Load MegaROM (> 49 KB) into MegaRAM cartridge (port `0x8E`), defaulting to `auto` or forcing the specified mapper type.
 - `-i`, `--invert-waveform`: Inverted waveform (default is normal).
 
-### Live Recording (`msx2cas record [options]`) & `.wav` Input
-- `.wav` PCM files (8-bit unsigned / 16-bit signed LE, mono or stereo) are accepted as standard input files with `-t`/`--tsx` or `-c`/`--cas`.
+#### `msx2cas convert [options] <input-file> [<input-file>...]`
+- `-t`, `--tsx [<output-file>]`: Write to TSX file (TZX 1.21 / `#4B`; **default** when no output format flag is specified; preserves native timing on `.tsx` input when `-b`/`--bps` is omitted).
+- `-w`, `--wav [<output-file>]`: Write to WAV file (renders `#20` Stop-the-Tape markers as 4s silence).
+- `-c`, `--cas [<output-file>]`: Write to CAS file (cannot combine with `-f`/`--turbo`, `-t`/`--tsx`, or `-w`/`--wav`).
+- Supports the same `-p`, `-f`, `-b`, `-s`, `-r`, `-m`, and `-i` options as `play`, and accepts `.wav` PCM files (8-bit unsigned / 16-bit signed LE, mono or stereo) as input for demodulation into `.tsx` or `.cas`.
+
+### Live Recording (`msx2cas record [options]`)
 - `--list-devices`: List available audio input devices and exit.
 - `--device <index|name>`: Select audio input device by 0-based index or name substring.
 - `-t`, `--tsx [<output-file>]`: Write TSX output (default: `recording.tsx`; falls back to `#15` Direct Recording on non-KCS or noisy blocks).

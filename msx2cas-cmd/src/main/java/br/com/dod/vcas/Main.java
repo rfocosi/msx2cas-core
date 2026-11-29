@@ -41,8 +41,15 @@ public class Main extends JFrame implements NativeKeyListener {
         try {
             Params params = new Params(args);
 
-            if (params.getRecordConfig() != null) {
+            if (params.subcommand() == null) {
+                return;
+            }
+
+            if (params.subcommand() == Subcommand.RECORD) {
                 RecordConfig rec = params.getRecordConfig();
+                if (rec == null) {
+                    return;
+                }
                 try {
                     if (rec.listDevices()) {
                         AudioRecorder.printInputDevices();
@@ -86,7 +93,7 @@ public class Main extends JFrame implements NativeKeyListener {
         } catch (LineUnavailableException | IllegalArgumentException iae) {
             System.out.println("Audio output not found.");
             System.out.println(iae.getMessage());
-            System.out.println("If error persists, use '-w' to write a WAV file.");
+            System.out.println("If error persists, use 'msx2cas convert -w' to write a WAV file.");
             System.exit(-1);
         } finally {
             try {

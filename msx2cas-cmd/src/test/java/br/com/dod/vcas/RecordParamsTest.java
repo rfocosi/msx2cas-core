@@ -1,5 +1,9 @@
 package br.com.dod.vcas;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+
 import org.junit.Test;
 
 import br.com.dod.vcas.model.SampleRate;
@@ -13,11 +17,24 @@ import static org.junit.Assert.assertTrue;
 
 public class RecordParamsTest {
 
+    private static String captureStdout(Runnable action) {
+        PrintStream originalOut = System.out;
+        ByteArrayOutputStream captured = new ByteArrayOutputStream();
+        try {
+            System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
+            action.run();
+        } finally {
+            System.setOut(originalOut);
+        }
+        return captured.toString(StandardCharsets.UTF_8);
+    }
+
     @Test
     public void defaultsToTsxAndTenSecondSilenceTimeout() {
         Params params = new Params(new String[] { "record" });
         RecordConfig cfg = params.getRecordConfig();
 
+        assertEquals(Subcommand.RECORD, params.subcommand());
         assertNotNull(cfg);
         assertFalse(cfg.listDevices());
         assertNull(cfg.deviceSelector());
@@ -74,11 +91,35 @@ public class RecordParamsTest {
     }
 
     @Test
-    public void rejectsConflictingRecordOptions() {
+    public void rejectsConflictingRecordOptionsAndPrintsRecordUsage() {
         assertNull(new Params(new String[] { "record", "-t", "a.tsx", "-c", "b.cas" }).getRecordConfig());
         assertNull(new Params(new String[] { "record", "--silence-timeout", "5", "--silence-timeout-disabled" })
                 .getRecordConfig());
         assertNull(new Params(new String[] { "record", "--silence-timeout", "0" }).getRecordConfig());
-        assertNull(new Params(new String[] { "record", "--unknown-flag" }).getRecordConfig());
+
+        String errOutput = captureStdout(
+                () -> assertNull(new Params(new String[] { "record", "--unknown-flag" }).getRecordConfig()));
+        assertTrue(errOutput.contains("Usage: msx2cas record [options]"));
+        assertTrue(errOutput.contains("--list-devices"));
+        assertFalse(errOutput.contains("--megarom"));
+    }
+
+    @Test
+    public void recordHelpPrintsOnlyRecordOptions() {
+        for (String[] helpArgs : new String[][] {
+                { "record", "-h" }, { "record", "--help" }, { "help", "record" }
+        }) {
+            String output = captureStdout(() -> {
+                Params params = new Params(helpArgs);
+                assertNull(params.getRecordConfig());
+            });
+            assertTrue(output.contains("Usage: msx2cas record [options]"));
+            assertTrue(output.contains("--list-devices"));
+            assertTrue(output.contains("--silence-timeout"));
+            assertTrue(output.contains("Recording controls:"));
+            assertFalse(output.contains("--megarom"));
+            assertFalse(output.contains("--reset"));
+            assertFalse(output.contains("--turbo"));
+        }
     }
 }
