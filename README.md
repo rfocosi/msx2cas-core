@@ -45,3 +45,26 @@ java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar [option
 - `-c`, `--cas [<output-file>]`: Write a CAS file (`<output-file>` or first 6 characters of `<input-file>`); cannot combine with `-f`/`--turbo`, `-t`/`--tsx`, or `-w`/`--wav`
 - `-t`, `--tsx [<output-file>]`: Write a TSX (TZX 1.21 / `#4B`) file (`<output-file>` or first 6 characters of `<input-file>`); preserves native TSX timing when input is `.tsx` and `-b`/`--bps` is omitted; supports `-f`/`--turbo` Stage-2 `#11` encoding
 - `-w`, `--wav [<output-file>]`: Write a WAV file (`<output-file>` or first 6 characters of `<input-file>`), instead of playing to the default sound interface (renders `#20` Stop-the-Tape markers as 4s silence)
+
+`.wav` PCM files (8-bit unsigned / 16-bit signed LE, mono or stereo) are also accepted as `<input-file>` to demodulate into `.tsx` (`#4B` KCS + `#15` fallback) or `.cas`.
+
+## Live audio recording
+
+Capture MSX cassette audio directly from a line-in/microphone input into `.tsx` or `.cas`:
+
+```bash
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar record [options]
+```
+
+- `--list-devices`: List available audio input devices and exit
+- `--device <index|name>`: Select audio input device by 0-based index or name substring
+- `-t`, `--tsx [<output-file>]`: Write TSX output (default: `recording.tsx`; falls back to `#15` Direct Recording on non-KCS or noisy blocks)
+- `-c`, `--cas [<output-file>]`: Write CAS output (default: `recording.cas`; best-effort KCS recovery with warnings)
+- `--save-wav [<output-file>]`: Also save raw captured 16-bit mono WAV audio
+- `--silence-timeout <seconds>`: Auto-stop after N seconds of silence following the first detected signal (default: `10` seconds)
+- `--silence-timeout-disabled`: Disable automatic silence timeout (stop manually with `ESC` or `ENTER`)
+- `-b`, `--bps <1200|2400|3000>`: Optional KCS speed hint (auto-detected when omitted)
+- `-s`, `--sr <11025|22050|33075|44100|48000>`: Capture sample rate in Hz (default: `44100`)
+- `-i`, `--invert-waveform`: Invert captured waveform polarity
+
+Controls during recording: `SPACE` (start/pause), `ESC` or `ENTER` (stop and save).

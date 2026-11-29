@@ -2,7 +2,7 @@
 
 ## Objective
 
-MSX2CAS is a Java 17+ application that converts MSX files (`ROM`, `MX1`, `MX2`, `BIN`, `LDR`, `CAS`, `TSX`, `BAS`, ASCII) into cassette audio (`WAV`), `.cas`, or `.tsx` (TZX 1.21 / `#4B`) tape images to be played or saved for loading on actual MSX hardware and emulators. It also supports loading MegaROM images (> 49 KB) into MegaRAM cartridges (port `0x8E`) with automatic or explicit mapper patching (`konami4`, `konami5`, `ascii8`, `ascii16`).
+MSX2CAS is a Java 17+ application that converts MSX files (`ROM`, `MX1`, `MX2`, `BIN`, `LDR`, `CAS`, `TSX`, `WAV`, `BAS`, ASCII) into cassette audio (`WAV`), `.cas`, or `.tsx` (TZX 1.21 / `#4B`) tape images to be played or saved for loading on actual MSX hardware and emulators, and can also record/demodulate live audio input or `.wav` files into `.tsx` or `.cas`. It also supports loading MegaROM images (> 49 KB) into MegaRAM cartridges (port `0x8E`) with automatic or explicit mapper patching (`konami4`, `konami5`, `ascii8`, `ascii16`).
 
 This core library is used in the Android app MSX2Cas available on Google Play, and was developed as a cross-platform solution (Windows/macOS/Linux) using Java. The project was inspired by CasLink2 by Alexey Podrezov.
 
@@ -14,7 +14,8 @@ The project is organized as a Maven multi-module build:
 
 Core library handling file detection, conversion, MegaROM patching, CAS/TSX container reading & writing, unified tape IR, and T-state WAV waveform synthesis:
 
-- `br.com.dod.vcas.VirtualCas`: Main orchestrator (`convertToTape`, `convertToCas`, `convertToTsx`, `convertToWav`, `openPcmStream`)
+- `br.com.dod.vcas.VirtualCas`: Main orchestrator (`convertToTape`, `convertToCas`, `convertToTsx`, `convertToWav`, `openPcmStream`, `createDemodulator`, `demodulateWav`)
+- `br.com.dod.vcas.audio`: Pure-Java PCM/WAV reading, streaming 16-bit WAV writing, and KCS/`#15` tape demodulation (`TapeDemodulator`, `WavReader`, `Pcm16WavFileWriter`, `PcmAudioData`, `DemodulatorOptions`, `DemodulatorListener`, `DemodulationResult`)
 - `br.com.dod.vcas.tape`: Unified intermediate representation (`TapeBlock`, `TapeImage`, `TapeBuilder`)
 - `br.com.dod.vcas.tsx`: TZX 1.21 / MSX `#4B` container reading and writing (`TsxParser`, `TsxWriter`, `TsxOutput`)
 - `br.com.dod.vcas.cas`: CAS container reading/building (`CasFile`, `CasUtil`, `CasEncoder`)
@@ -25,6 +26,7 @@ Core library handling file detection, conversion, MegaROM patching, CAS/TSX cont
   - `BinConverter`: Binary (`BIN` / `LDR`) file conversion
   - `CasConverter`: CAS file conversion
   - `TsxConverter`: TSX file conversion (native T-state preservation or `#4B` re-timing)
+  - `WavConverter`: WAV PCM demodulation into `TapeImage`
   - `RomConverter`: Standard ROM (16K/32K/49K) and MegaRAM conversion
   - `RomLoaders`: Z80 cassette/MegaRAM boot loaders
   - `MegaRomPatcher`: MegaROM mapper detection (`detectMapper`) and MegaRAM write patching
@@ -40,6 +42,8 @@ Command-line interface for the core library:
 - `br.com.dod.vcas.Main`: Entry point, audio playback loop, and global keyboard hook (`JNativeHook`)
 - `br.com.dod.vcas.Params`: Command-line argument parsing and usage output
 - `br.com.dod.vcas.ConvertFile`: Per-file conversion parameters
+- `br.com.dod.vcas.AudioRecorder`: Live audio capture via `TargetDataLine` with real-time VU meter and demodulation
+- `br.com.dod.vcas.RecordConfig`: Configuration record for `msx2cas record`
 
 ## Dependencies
 
@@ -127,6 +131,39 @@ java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar -m -w a
 Convert a MegaROM forcing `ascii16` mapper:
 ```bash
 java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar --megarom ascii16 -w -b 2400 aleste.rom
+```
+
+### Live Audio Recording (`record`)
+
+```bash
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar record [options]
+```
+
+- `--list-devices`: List available audio input devices and exit
+- `--device <index|name>`: Select audio input device by 0-based index or name substring
+- `-t`, `--tsx [<output-file>]`: Write TSX output (default: `recording.tsx`; falls back to `#15` Direct Recording on non-KCS or noisy blocks)
+- `-c`, `--cas [<output-file>]`: Write CAS output (default: `recording.cas`; best-effort KCS recovery with warnings)
+- `--save-wav [<output-file>]`: Also save raw captured 16-bit mono WAV audio
+- `--silence-timeout <seconds>`: Auto-stop after N seconds of silence following the first detected signal (default: `10` seconds)
+- `--silence-timeout-disabled`: Disable automatic silence timeout (stop manually with `ESC` or `ENTER`)
+- `-b`, `--bps <1200|2400|3000>`: Optional KCS speed hint (auto-detected when omitted)
+- `-s`, `--sr <11025|22050|33075|44100|48000>`: Capture sample rate in Hz (default: `44100`)
+- `-i`, `--invert-waveform`: Invert captured waveform polarity
+
+List audio input devices:
+```bash
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar record --list-devices
+```
+
+Record from audio input into a TSX image while saving a raw WAV backup:
+```bash
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar record -t game.tsx --save-wav
+```
+
+Convert an existing WAV recording into TSX or CAS:
+```bash
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar -t recovered.tsx input.wav
+java -jar msx2cas-cmd/target/msx2cas-cmd-9.0.0-jar-with-dependencies.jar -c recovered.cas input.wav
 ```
 
 ## Playback Controls

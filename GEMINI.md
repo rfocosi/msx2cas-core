@@ -68,7 +68,7 @@ After building, you can find the artifacts in `msx2cas-cmd/target/`:
 - **Indentation**: 4 spaces.
 - **Encoding**: UTF-8.
 - **Naming**: `PascalCase` for classes, `camelCase` for methods/fields, `UPPER_SNAKE_CASE` for constants.
-- **Architecture**: Format-specific conversion logic lives in `br.com.dod.vcas.converter.impl` (created via `FileConverterFactory`), unified tape IR lives in `br.com.dod.vcas.tape` (`TapeBlock`, `TapeImage`, `TapeBuilder`), TZX 1.21 / `#4B` serialization lives in `br.com.dod.vcas.tsx` (`TsxParser`, `TsxWriter`), MegaROM mapper detection and MegaRAM patching live in `MegaRomPatcher` (with `MapperType` in `br.com.dod.vcas.model`), 3.5 MHz T-state audio synthesis and WAV writing live in `br.com.dod.vcas.wav` (`TapePcmInputStream`, `WavWriter`), and `VirtualCas` acts as the main orchestrator.
+- **Architecture**: Format-specific conversion logic lives in `br.com.dod.vcas.converter.impl` (created via `FileConverterFactory`), unified tape IR lives in `br.com.dod.vcas.tape` (`TapeBlock`, `TapeImage`, `TapeBuilder`), TZX 1.21 / `#4B` serialization lives in `br.com.dod.vcas.tsx` (`TsxParser`, `TsxWriter`), MegaROM mapper detection and MegaRAM patching live in `MegaRomPatcher` (with `MapperType` in `br.com.dod.vcas.model`), 3.5 MHz T-state audio synthesis and WAV writing live in `br.com.dod.vcas.wav` (`TapePcmInputStream`, `WavWriter`), pure-Java WAV reading and KCS/`#15` tape demodulation live in `br.com.dod.vcas.audio` (`TapeDemodulator`, `WavReader`, `Pcm16WavFileWriter`), and `VirtualCas` acts as the main orchestrator.
 
 ### Testing Practices
 - **Standard Tests**: Run `mvn test` (or `mvn -pl msx2cas-core test` for the core module).
