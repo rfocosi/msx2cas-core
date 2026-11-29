@@ -132,6 +132,34 @@ public class RomConverter extends AbstractFileConverter {
         validate();
     }
 
+    /**
+     * Constructor for RomConverter backed by in-memory bytes.
+     *
+     * @param inputFileName Original input file name (optional)
+     * @param inputData Raw ROM bytes
+     * @param speed Target {@link TapeSpeed} for Stage-1 BIOS bootstrap
+     * @param resetRom True to reset the MSX after loading the ROM
+     * @param megaRam True to target a MegaRAM cartridge (port 0x8E)
+     * @param mapperType Source MegaROM mapper type ({@link MapperType#AUTO} by default)
+     * @param turbo True to enable Stage-2 Z80 PWM turbo mode
+     * @throws FlowException If validating the ROM fails
+     */
+    public RomConverter(
+            String inputFileName,
+            byte[] inputData,
+            TapeSpeed speed,
+            boolean resetRom,
+            boolean megaRam,
+            MapperType mapperType,
+            boolean turbo) throws FlowException {
+        super(inputFileName, inputData, speed != null ? speed : TapeSpeed.BPS_2400);
+        this.resetRom = resetRom;
+        this.megaRam = megaRam;
+        this.mapperType = mapperType != null ? mapperType : MapperType.AUTO;
+        this.turbo = turbo;
+        validate();
+    }
+
     public RomConverter resetRom(boolean resetRom) {
         this.resetRom = resetRom;
         return this;

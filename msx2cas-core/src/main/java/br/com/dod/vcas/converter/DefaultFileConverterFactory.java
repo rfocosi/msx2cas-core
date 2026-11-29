@@ -44,6 +44,28 @@ public class DefaultFileConverterFactory implements FileConverterFactory {
     }
 
     @Override
+    public Converter createConverter(String fileName, byte[] data, ConversionOptions options) throws FlowException {
+        boolean resetRom = options != null && options.resetRom();
+        boolean megaRam = options != null && options.megaRam();
+        boolean turbo = options != null && options.turbo();
+        MapperType mapperType = options != null && options.mapperType() != null
+                ? options.mapperType()
+                : MapperType.AUTO;
+        TapeSpeed rawSpeed = options != null ? options.speed() : null;
+        TapeSpeed nonTsxSpeed = rawSpeed != null ? rawSpeed : TapeSpeed.BPS_2400;
+
+        FileType fileType = detectFileType(data);
+        return switch (fileType) {
+            case TSX -> new TsxConverter(fileName, data, rawSpeed, turbo);
+            case BAS -> new BasConverter(fileName, data, nonTsxSpeed);
+            case BIN -> new BinConverter(fileName, data, nonTsxSpeed, turbo);
+            case CAS -> new CasConverter(fileName, data, nonTsxSpeed);
+            case ROM -> new RomConverter(fileName, data, nonTsxSpeed, resetRom, megaRam, mapperType, turbo);
+            default -> new AsciiConverter(fileName, data, nonTsxSpeed);
+        };
+    }
+
+    @Override
     public Converter createConverter(List<CasFile> casFiles, TapeSpeed speed) throws FlowException {
         return new CasConverter(casFiles, speed);
     }
@@ -61,5 +83,10 @@ public class DefaultFileConverterFactory implements FileConverterFactory {
         } catch (IOException e) {
             throw FlowException.error("file_type_detection_error");
         }
+    }
+
+    @Override
+    public FileType detectFileType(byte[] data) throws FlowException {
+        return FileCommons.detectFile(data);
     }
 }

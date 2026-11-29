@@ -62,6 +62,20 @@ public class BinConverter extends AbstractFileConverter {
     }
 
     /**
+     * Constructor for BinConverter backed by in-memory bytes.
+     *
+     * @param inputFileName Original input file name (optional)
+     * @param inputData Raw file bytes
+     * @param speed Target {@link TapeSpeed} for Stage-1 MSX BIOS header/supervisor
+     * @param turbo True to enable Stage-2 Z80 PWM turbo mode
+     * @throws FlowException If validating the file fails
+     */
+    public BinConverter(String inputFileName, byte[] inputData, TapeSpeed speed, boolean turbo) throws FlowException {
+        super(inputFileName, inputData, speed);
+        this.turbo = turbo;
+    }
+
+    /**
      * Toggle Stage-2 Z80 PWM turbo mode.
      *
      * @param turbo True to enable turbo mode

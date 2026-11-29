@@ -12,6 +12,7 @@ import br.com.dod.vcas.converter.Converter;
 import br.com.dod.vcas.converter.DefaultFileConverterFactory;
 import br.com.dod.vcas.converter.FileConverterFactory;
 import br.com.dod.vcas.exception.FlowException;
+import br.com.dod.vcas.model.FileType;
 import br.com.dod.vcas.model.MapperType;
 import br.com.dod.vcas.model.SampleRate;
 import br.com.dod.vcas.model.TapeProfile;
@@ -227,6 +228,30 @@ public class VirtualCas {
     }
 
     /**
+     * Detect the MSX {@link FileType} from raw in-memory file bytes.
+     *
+     * @param data Raw file bytes
+     * @return Detected {@link FileType}
+     * @throws FlowException If detection fails or input is empty
+     */
+    public FileType detectFileType(byte[] data) throws FlowException {
+        return converterFactory.detectFileType(data);
+    }
+
+    /**
+     * Convert in-memory file bytes into the unified {@link TapeImage} IR.
+     *
+     * @param fileName Original file name (used for CAS/TSX display name)
+     * @param data Raw input bytes
+     * @return Unified {@link TapeImage}
+     * @throws FlowException If conversion fails
+     */
+    public TapeImage convertToTape(String fileName, byte[] data) throws FlowException {
+        Converter converter = converterFactory.createConverter(fileName, data, buildOptions());
+        return converter.convertToTape();
+    }
+
+    /**
      * Convert all added files into {@link TapeImage} instances.
      *
      * @return List of {@link TapeImage} objects
@@ -250,6 +275,18 @@ public class VirtualCas {
      */
     public CasOutput convertToCas(String filePath) throws FlowException {
         return convertToCas(convertToTape(filePath));
+    }
+
+    /**
+     * Convert in-memory file bytes to CAS format.
+     *
+     * @param fileName Original file name
+     * @param data Raw input bytes
+     * @return CAS output
+     * @throws FlowException If conversion fails or the resulting tape contains non-MSX-KCS blocks
+     */
+    public CasOutput convertToCas(String fileName, byte[] data) throws FlowException {
+        return convertToCas(convertToTape(fileName, data));
     }
 
     /**
@@ -289,6 +326,18 @@ public class VirtualCas {
     }
 
     /**
+     * Convert in-memory file bytes to TSX (TZX 1.21) format.
+     *
+     * @param fileName Original file name
+     * @param data Raw input bytes
+     * @return TSX output
+     * @throws FlowException If conversion fails
+     */
+    public TsxOutput convertToTsx(String fileName, byte[] data) throws FlowException {
+        return convertToTsx(convertToTape(fileName, data));
+    }
+
+    /**
      * Serialize a {@link TapeImage} to TSX (TZX 1.21) format.
      *
      * @param tapeImage Source tape image
@@ -325,6 +374,18 @@ public class VirtualCas {
      */
     public WavOutput convertToWav(String filePath) throws FlowException {
         return convertToWav(convertToTape(filePath));
+    }
+
+    /**
+     * Convert in-memory file bytes to WAV format.
+     *
+     * @param fileName Original file name
+     * @param data Raw input bytes
+     * @return WAV output
+     * @throws FlowException If conversion fails
+     */
+    public WavOutput convertToWav(String fileName, byte[] data) throws FlowException {
+        return convertToWav(convertToTape(fileName, data));
     }
 
     /**
@@ -428,6 +489,18 @@ public class VirtualCas {
      */
     public TapePcmInputStream openPcmStream(String filePath) throws FlowException {
         return openPcmStream(convertToTape(filePath));
+    }
+
+    /**
+     * Open a streaming 8-bit unsigned mono PCM input stream directly from in-memory bytes.
+     *
+     * @param fileName Original file name
+     * @param data Raw input bytes
+     * @return Streaming {@link TapePcmInputStream}
+     * @throws FlowException If conversion fails
+     */
+    public TapePcmInputStream openPcmStream(String fileName, byte[] data) throws FlowException {
+        return openPcmStream(convertToTape(fileName, data));
     }
 
     private ConversionOptions buildOptions() {

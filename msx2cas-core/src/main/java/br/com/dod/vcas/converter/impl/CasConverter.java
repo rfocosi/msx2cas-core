@@ -43,6 +43,22 @@ public class CasConverter extends AbstractFileConverter {
     }
 
     /**
+     * Constructor for CasConverter backed by in-memory bytes.
+     *
+     * @param inputFileName Original input file name (optional)
+     * @param inputData Raw CAS bytes
+     * @param speed Target {@link TapeSpeed}
+     * @throws FlowException If parsing the CAS data fails
+     */
+    public CasConverter(String inputFileName, byte[] inputData, TapeSpeed speed) throws FlowException {
+        super(inputFileName, inputData, speed);
+        this.casFiles = new CasUtil(this.inputMemPointer).list();
+        if (this.casFiles.isEmpty()) {
+            throw FlowException.error("cas_list_empty");
+        }
+    }
+
+    /**
      * Constructor for CasConverter with pre-loaded CAS tracks.
      *
      * @param casFiles List of CAS tracks
