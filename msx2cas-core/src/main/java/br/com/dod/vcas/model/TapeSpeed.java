@@ -13,7 +13,7 @@ public enum TapeSpeed {
 
     /** Stage-2 Z80 turbo PWM half-cycle pulse lengths in 3.5 MHz T-states. */
     public static final int TURBO_PILOT_PULSE = 212;
-    public static final int TURBO_PILOT_PULSES = 1024;
+    public static final int TURBO_PILOT_PULSES = 16000;
     public static final int TURBO_SYNC1_PULSE = 424;
     public static final int TURBO_SYNC2_PULSE = 424;
     public static final int TURBO_ZERO_PULSE = 212;
