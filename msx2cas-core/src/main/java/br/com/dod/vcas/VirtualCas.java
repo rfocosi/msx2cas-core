@@ -25,7 +25,7 @@ import br.com.dod.vcas.wav.WavOutput;
 import br.com.dod.vcas.wav.WavWriter;
 
 /**
- * Main orchestrator for the MSX2CAS v8.0.0 core library.
+ * Main orchestrator for the MSX2CAS v8.0.1 core library.
  * Converts MSX files ({@code ROM}, {@code BIN}, {@code BAS}, {@code ASCII}, {@code CAS}, {@code TSX})
  * into a unified {@link TapeImage} and exports to CAS, TSX, WAV, or streaming PCM audio.
  */
