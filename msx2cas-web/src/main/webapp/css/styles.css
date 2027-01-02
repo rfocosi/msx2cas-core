@@ -15,6 +15,8 @@
     --accent-dark: #38bdf8;
     --accent-contrast-light: #ffffff;
     --accent-contrast-dark: #082f49;
+    --sponsor-heart-light: #bf3989;
+    --sponsor-heart-dark: #f778ba;
 
     --bg-page: var(--bg-page-light);
     --bg-card: var(--bg-card-light);
@@ -24,6 +26,7 @@
     --muted-color: var(--muted-light);
     --accent-color: var(--accent-light);
     --accent-contrast: var(--accent-contrast-light);
+    --sponsor-heart: var(--sponsor-heart-light);
 
     @media (prefers-color-scheme: dark) {
         --bg-page: var(--bg-page-dark);
@@ -34,6 +37,7 @@
         --muted-color: var(--muted-dark);
         --accent-color: var(--accent-dark);
         --accent-contrast: var(--accent-contrast-dark);
+        --sponsor-heart: var(--sponsor-heart-dark);
     }
 
     @supports (color: light-dark(white, black)) {
@@ -45,6 +49,7 @@
         --muted-color: light-dark(var(--muted-light), var(--muted-dark));
         --accent-color: light-dark(var(--accent-light), var(--accent-dark));
         --accent-contrast: light-dark(var(--accent-contrast-light), var(--accent-contrast-dark));
+        --sponsor-heart: light-dark(var(--sponsor-heart-light), var(--sponsor-heart-dark));
     }
 
     color-scheme: light dark;
@@ -145,6 +150,7 @@ body {
 
 .top-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
 }
@@ -222,6 +228,29 @@ button, select, input {
     border-color: var(--border-color);
     min-width: 44px;
     padding: 0.45rem 0.75rem;
+}
+
+.btn-sponsor {
+    text-decoration: none;
+    color: inherit;
+}
+
+.btn-sponsor:hover {
+    border-color: var(--sponsor-heart);
+}
+
+.btn-sponsor:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+}
+
+.btn-sponsor:active {
+    transform: translateY(1px);
+}
+
+.sponsor-heart {
+    color: var(--sponsor-heart);
+    flex-shrink: 0;
 }
 
 .btn-mini {
